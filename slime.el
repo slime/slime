@@ -4053,7 +4053,7 @@ The result is a (possibly empty) list of definitions."
 
 (defun slime-rpc-from-lisp (thread tag fn args)
   (if (not (slime-rpc-allowed-p fn))
-      (slime-dispatch-event '(:ed-rpc-forbidden ,thread ,tag ,fn))
+      (slime-dispatch-event `(:emacs-return ,thread ,tag (:ed-rpc-forbidden ,fn)))
     (apply #'slime--funcall-and-dispatch-result thread tag fn args)))
 
 
