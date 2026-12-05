@@ -4104,12 +4104,13 @@ the display stuff that we neither need nor want."
   (forward-line (1- line-number)))
 
 (defun slime-y-or-n-p (thread tag question)
-  (slime-dispatch-event `(:emacs-return ,thread ,tag ,(y-or-n-p question))))
+  (slime-dispatch-event `(:emacs-return ,thread ,tag
+                          ,(condition-case nil (y-or-n-p question) (t nil)))))
 
 (defun slime-read-from-minibuffer-for-swank (thread tag prompt initial-value)
   (let ((answer (condition-case nil
                     (slime-read-from-minibuffer prompt initial-value)
-                  (quit nil))))
+                  (t nil))))
     (slime-dispatch-event `(:emacs-return ,thread ,tag ,answer))))
 
 ;;;; Interactive evaluation.
