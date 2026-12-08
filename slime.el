@@ -4297,13 +4297,13 @@ in Lisp when committed with \\[slime-edit-value-commit]."
                                                 :connection t
                                                 :select t
                                                 :mode 'lisp-mode)
-                   (slime-popup-buffer-mode -1) ; don't want binding of 'q'
                    (slime-mode 1)
                    (slime-edit-value-mode 1)
                    (setq slime-edit-form-string form-string)
                    (insert current-value)
                    (current-buffer))))
     (with-current-buffer buffer
+      (slime-popup-buffer-mode -1) ; don't want binding of 'q'
       (setq buffer-read-only nil)
       (message "Type C-c C-c when done"))))
 
@@ -6356,6 +6356,7 @@ was called originally."
                'slime-update-threads-buffer))))))
 
 (defun slime-quit-threads-buffer ()
+  (interactive)
   (when slime-threads-buffer-timer
     (cancel-timer slime-threads-buffer-timer))
   (quit-window t)
@@ -6456,7 +6457,8 @@ was called originally."
   ("d" 'slime-thread-debug)
   ("g" 'slime-update-threads-buffer)
   ("k" 'slime-thread-kill)
-  ("q" 'slime-quit-threads-buffer))
+  ("q" 'slime-quit-threads-buffer)
+  ([remap quit-window] 'slime-quit-threads-buffer))
 
 (defun slime-thread-kill ()
   (interactive)
@@ -6987,7 +6989,8 @@ The `*' variable will be bound to the inspected object."
   ([backtab] 'slime-inspector-previous-inspectable-object) ; to BACKTAB on X.
   ("." 'slime-inspector-show-source)
   (">" 'slime-inspector-fetch-all)
-  ("q" 'slime-inspector-quit))
+  ("q" 'slime-inspector-quit)
+  ([remap quit-window] 'slime-inspector-quit))
 
 
 ;;;; Buffer selector
