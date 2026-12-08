@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 (require 'slime)
 (require 'advice)
 (require 'slime-compiler-notes-tree) ; FIXME: actually only uses the tree bits, so that should be a library.
@@ -103,7 +104,7 @@ See SWANK-BACKEND:CONDITION-REFERENCES for the datatype."
              (t
               (hyperspec-lookup what))))
           (t
-           (case slime-sbcl-manual-root
+           (cl-case slime-sbcl-manual-root
              (:info
               (info (format "(sbcl)%s" what)))
              (t

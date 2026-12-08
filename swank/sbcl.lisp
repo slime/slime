@@ -667,6 +667,14 @@ QUALITIES is an alist with (quality . value)"
 
 (defvar *trap-load-time-warnings* t)
 
+(defun defun-type (string)
+  (with-input-from-string (s string)
+    (let ((form (read s)))
+      (when (typep form '(cons (eql defun) (cons symbol)))
+        (let ((type (sb-int:info :function :type (second form))))
+          (when (sb-kernel:fun-type-p type)
+            (sb-kernel:type-specifier (sb-kernel:fun-type-returns type))))))))
+
 (defimplementation swank-compile-string (string &key buffer position filename
                                                 line column policy)
   (declare (ignore line column))
@@ -698,7 +706,12 @@ QUALITIES is an alist with (quality . value)"
              (declare (ignore warningsp))
              (when output-file
                (load-it output-file))
-             (not failurep))
+             (values
+              (not failurep)
+              nil
+              nil
+              (and output-file
+                   (defun-type string))))
         (ignore-errors
           (delete-file *buffer-tmpfile*)
           (delete-file (compile-file-pathname *buffer-tmpfile*)))))))
@@ -727,7 +740,8 @@ QUALITIES is an alist with (quality . value)"
     :source-transform :define-source-transform
     :ir1-convert :def-ir1-translator
     :declaration declaim
-    :alien-type :define-alien-type)
+    :alien-type :define-alien-type
+    :alien-callback :define-alien-callable)
   "Map SB-INTROSPECT definition type names to Slime-friendly forms")
 
 (defun definition-specifier (type)
@@ -1122,7 +1136,8 @@ Return a list of the form (NAME LOCATION)."
     (symbol
      (cond ((eq (symbol-package ref) (symbol-package :test))
             ref)
-           (t (symbol-name ref))))))
+           (t (let ((*package* (find-package :keyword)))
+                (prin1-to-string ref)))))))
 
 (defvar *sldb-stack-top*)
 
@@ -1450,7 +1465,7 @@ stack."
               (if (and (sb-int:legal-fun-name-p fname) (fboundp fname))
                   (values (fdefinition fname) args)
                   (values (sb-di:debug-fun-fun (sb-di:frame-debug-fun frame))
-                          (sb-debug::frame-args-as-list frame 
+                          (sb-debug::frame-args-as-list frame
                                                         #+#.(swank/backend:with-symbol '*default-argument-limit* 'sb-debug)
                                                         call-arguments-limit)))
             (when (functionp fun)
@@ -1521,19 +1536,39 @@ stack."
 
 
 ;;;; Inspector
+
+(defun inspected-parts (o)
+  (multiple-value-bind (text label parts) (sb-impl::inspected-parts o)
+    (list* (string-right-trim '(#\Newline) text)
+           '(:newline)
+           (if label
+               (loop for (l . v) in parts
+                     append (label-value-line l v))
+               (loop for value in parts
+                     for i from 0
+                     append (label-value-line i value))))))
+
+(defmethod emacs-inspect :around ((o structure-object))
+  (let ((show-internals
+          (swank::ensure-istate-metadata o :show-struct-internals (cons :box nil))))
+    (append `(" Show the internal structure: "
+              (:action ,(if (cdr show-internals)
+                            "[X]"
+                            "[ ]")
+               ,(lambda ()
+                  (setf (cdr show-internals)
+                        (not (cdr show-internals))))
+               :refreshp t)
+              (:newline))
+            (if (cdr show-internals)
+                (inspected-parts o)
+                (call-next-method)))))
+
 (defmethod emacs-inspect ((o t))
   (cond ((sb-di::indirect-value-cell-p o)
          (label-value-line* (:value (sb-kernel:value-cell-ref o))))
 	(t
-         (multiple-value-bind (text label parts) (sb-impl::inspected-parts o)
-           (list* (string-right-trim '(#\Newline) text)
-                  '(:newline)
-                  (if label
-                      (loop for (l . v) in parts
-                            append (label-value-line l v))
-                      (loop for value in parts
-                            for i from 0
-                            append (label-value-line i value))))))))
+         (inspected-parts o))))
 
 (defmethod emacs-inspect ((o function))
   (cond ((sb-kernel:simple-fun-p o)
@@ -1761,7 +1796,7 @@ stack."
           (sb-thread:condition-broadcast (mailbox.waitqueue mbox))
           #+darwin
           (signal-sem (mailbox.sem mbox))))))
-  
+
   (defimplementation receive-if (test &optional timeout)
     (let* ((mbox (mailbox (current-thread)))
            (mutex (mailbox.mutex mbox))
@@ -2056,3 +2091,9 @@ stack."
 				 (t (unread-char n s)))
 			       (list 'comma (read s t nil t))))
 		       t rt))
+
+#+#.(swank/backend:with-symbol 'unencapsulated-function 'sb-ext)
+(defimplementation unencapsulated-function (function)
+  (if (functionp function)
+      (sb-ext:unencapsulated-function function)
+      function))

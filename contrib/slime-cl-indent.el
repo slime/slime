@@ -1,4 +1,4 @@
-;;; slime-cl-indent.el --- enhanced lisp-indent mode
+;;; slime-cl-indent.el --- enhanced lisp-indent mode  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 1987, 2000-2011 Free Software Foundation, Inc.
 
@@ -75,6 +75,14 @@ by `lisp-body-indent'."
 (defcustom lisp-backquote-indentation t
   "Whether or not to indent backquoted lists as code.
 If nil, indent backquoted lists as data, i.e., like quoted lists."
+  :type 'boolean
+  :group 'lisp-indent)
+
+(defcustom lisp-indent-apparent-data t
+  "Whether to indent lists in which the textual representation of the first
+element starts with one of the `:#\"(' characters. If nil, indent such
+lists as data, i.e., like quoted lists, except this does not affect
+nested lists."
   :type 'boolean
   :group 'lisp-indent)
 
@@ -438,6 +446,7 @@ OPTIONS are:
    (lisp-tag-indentation 1)
    (lisp-tag-body-indentation 3)
    (lisp-backquote-indentation t)
+   (lisp-indent-apparent-data t)
    (lisp-loop-indent-subclauses t)
    (lisp-loop-indent-forms-like-keywords nil)
    (lisp-simple-loop-indentation 2)
@@ -796,118 +805,123 @@ For example, the function `case' has an indent property
   (when (or (common-lisp-looking-back ",") (common-lisp-looking-back ",@"))
     (when (re-search-backward "[^,@'],")
       (forward-char 1)))
-  (let ((normal-indent (current-column)))
-    ;; Walk up list levels until we see something
-    ;;  which does special things with subforms.
-    (let ((depth 0)
-          ;; Path describes the position of point in terms of
-          ;;  list-structure with respect to containing lists.
-          ;; `foo' has a path of (0 3 1) in `((a b c (d foo) f) g)'.
-          (path ())
-          ;; set non-nil when somebody works out the indentation to use
-          calculated
-          ;; If non-nil, this is an indentation to use
-          ;; if nothing else specifies it more firmly.
-          tentative-calculated
-          (last-point indent-point)
-          ;; the position of the open-paren of the innermost containing list
-          (containing-form-start (common-lisp-indent-parse-state-start state))
-          ;; the column of the above
-          sexp-column)
-      ;; Move to start of innermost containing list
-      (goto-char containing-form-start)
-      (setq sexp-column (current-column))
+  ;; Walk up list levels until we see something which does special
+  ;; things with subforms.
+  (let* ((depth 0)
+         ;; Path describes the position of point in terms of
+         ;;  list-structure with respect to containing lists.
+         ;; `foo' has a path of (0 3 1) in `((a b c (d foo) f) g)'.
+         (path ())
+         ;; set non-nil when somebody works out the indentation to use
+         calculated
+         ;; If non-nil, this is an indentation to use
+         ;; if nothing else specifies it more firmly.
+         tentative-calculated
+         ;; the position of the open-paren of the innermost containing list
+         (containing-form-start (common-lisp-indent-parse-state-start state))
+         (normal-indent (common-lisp-normal-indent indent-point
+                                                   containing-form-start))
+         ;; the column of the above
+         sexp-column)
+    ;; Move to start of innermost containing list
+    (goto-char containing-form-start)
+    (setq sexp-column (current-column))
 
-      ;; Look over successively less-deep containing forms
-      (while (and (not calculated)
-                  (< depth lisp-indent-maximum-backtracking))
-        (let ((containing-sexp (point)))
-          (forward-char 1)
-          (parse-partial-sexp (point) indent-point 1 t)
-          ;; Move to the car of the relevant containing form
-          (let (tem full function method tentative-defun)
-            (if (not (looking-at "\\sw\\|\\s_"))
-                ;; This form doesn't seem to start with a symbol
-                (setq function nil method nil full nil)
-              (setq tem (point))
-              (forward-sexp 1)
-              (setq full (downcase (buffer-substring-no-properties
-                                        tem (point)))
-                    function full)
-              (goto-char tem)
-              (setq tem (intern-soft function)
-                    method (common-lisp-get-indentation tem))
-              (cond ((and (null method)
-                          (string-match ":[^:]+" function))
-                     ;; The pleblisp package feature
-                     (setq function (substring function
-                                               (1+ (match-beginning 0)))
-                           method (common-lisp-get-indentation
-                                   (intern-soft function) full)))
-                    ((and (null method))
-                     ;; backwards compatibility
-                     (setq method (common-lisp-get-indentation tem)))))
-            (let ((n 0))
-              ;; How far into the containing form is the current form?
-              (if (< (point) indent-point)
-                  (while (condition-case ()
-                             (progn
-                               (forward-sexp 1)
-                               (if (>= (point) indent-point)
-                                   nil
-                                 (parse-partial-sexp (point)
-                                                     indent-point 1 t)
-                                 (setq n (1+ n))
-                                 t))
-                           (error nil))))
-              (setq path (cons n path)))
+    ;; Look over successively less-deep containing forms
+    (while (and (not calculated)
+                (< depth lisp-indent-maximum-backtracking))
+      (let ((containing-sexp (point)))
+        (forward-char 1)
+        (parse-partial-sexp (point) indent-point 1 t)
+        ;; Move to the car of the relevant containing form
+        (let (tem full function method tentative-defun)
+          (if (not (looking-at "\\sw\\|\\s_"))
+              ;; This form doesn't seem to start with a symbol
+              (setq function nil method nil full nil)
+            (setq tem (point))
+            (forward-sexp 1)
+            (setq full (downcase (buffer-substring-no-properties
+                                  tem (point)))
+                  function full)
+            (goto-char tem)
+            (setq tem (intern-soft function)
+                  method (common-lisp-get-indentation tem))
+            (cond ((and (null method)
+                        (string-match ":[^:]+" function))
+                   ;; The pleblisp package feature
+                   (setq function (substring function
+                                             (1+ (match-beginning 0)))
+                         method (common-lisp-get-indentation
+                                 (intern-soft function) full)))
+                  ((and (null method))
+                   ;; backwards compatibility
+                   (setq method (common-lisp-get-indentation tem)))))
+          (let ((n 0))
+            ;; How far into the containing form is the current form?
+            (if (< (point) indent-point)
+                (while (condition-case ()
+                           (progn
+                             (forward-sexp 1)
+                             (if (>= (point) indent-point)
+                                 nil
+                               (parse-partial-sexp (point)
+                                                   indent-point 1 t)
+                               (setq n (1+ n))
+                               t))
+                         (error nil))))
+            (setq path (cons n path)))
 
-            ;; Guess.
-            (when (and (not method) function (null (cdr path)))
-              ;; (package prefix was stripped off above)
-              (cond ((and (string-match "\\`def" function)
-                          (not (string-match "\\`default" function))
-                          (not (string-match "\\`definition" function))
-                          (not (string-match "\\`definer" function)))
-                     (setq tentative-defun t))
-                    ((string-match
-                      (eval-when-compile
-                        (concat "\\`\\("
-                                (regexp-opt '("with" "without" "do"))
-                                "\\)-"))
-                      function)
-                     (setq method '(&lambda &body)))))
+          ;; Guess.
+          (when (and (not method) function (null (cdr path)))
+            ;; (package prefix was stripped off above)
+            (cond ((and (string-match "\\`def" function)
+                        (not (string-match "\\`default" function))
+                        (not (string-match "\\`definition" function))
+                        (not (string-match "\\`definer" function)))
+                   (setq tentative-defun t))
+                  ((string-match
+                    (eval-when-compile
+                      (concat "\\`\\("
+                              (regexp-opt '("with" "without" "do"))
+                              "\\)-"))
+                    function)
+                   (setq method '(&lambda &body)))))
 
-            ;; #+ and #- cleverness.
-            (save-excursion
-              (goto-char indent-point)
-              (backward-sexp)
-              (let ((indent (current-column)))
-                (when (or (looking-at common-lisp-feature-expr-regexp)
-                          (ignore-errors
-                            (backward-sexp)
-                            (when (looking-at
-                                   common-lisp-feature-expr-regexp)
-                              (setq indent (current-column))
-                              (let ((line (line-number-at-pos)))
-                                (while
-                                    (ignore-errors
-                                      (backward-sexp 2)
-                                      (and
-                                       (= line (line-number-at-pos))
-                                       (looking-at
-                                        common-lisp-feature-expr-regexp)))
-                                  (setq indent (current-column))))
-                              t)))
-                  (setq calculated (list indent containing-form-start)))))
-
-            (cond ((and (or (eq (char-after (1- containing-sexp)) ?\')
-                            (and (not lisp-backquote-indentation)
-                                 (eq (char-after (1- containing-sexp)) ?\`)))
+          ;; #+ and #- cleverness.
+          (save-excursion
+            (goto-char indent-point)
+            (backward-sexp)
+            (let ((indent (current-column)))
+              (when (or (looking-at common-lisp-feature-expr-regexp)
+                        (ignore-errors
+                          (backward-sexp)
+                          (when (looking-at
+                                 common-lisp-feature-expr-regexp)
+                            (setq indent (current-column))
+                            (let ((line (line-number-at-pos)))
+                              (while
+                                  (ignore-errors
+                                    (backward-sexp 2)
+                                    (and
+                                     (= line (line-number-at-pos))
+                                     (looking-at
+                                      common-lisp-feature-expr-regexp)))
+                                (setq indent (current-column))))
+                            t)))
+                (setq calculated (list indent containing-form-start)))))
+          (let ((prev-char (char-after (1- containing-sexp))))
+            (cond ((and (or (eq prev-char ?\')
+                            (and (eq prev-char ?\`)
+                                 (if lisp-backquote-indentation
+                                     ;; `("foo" ...) is not valid Lisp, indent it as data.
+                                     (save-excursion
+                                       (goto-char containing-sexp)
+                                       (looking-at "\\s-*\(\\s-*\\\""))
+                                   t)))
                         (not (eq (char-after (- containing-sexp 2)) ?\#)))
                    ;; No indentation for "'(...)" elements
                    (setq calculated (1+ sexp-column)))
-                  ((eq (char-after (1- containing-sexp)) ?\#)
+                  ((eq prev-char ?\#)
                    ;; "#(...)"
                    (setq calculated (1+ sexp-column)))
                   ((null method)
@@ -966,67 +980,57 @@ For example, the function `case' has an indent property
                    (setq calculated
                          (common-lisp-indent-call-method
                           function method path state indent-point
-                          sexp-column normal-indent)))))
-          (goto-char containing-sexp)
-          (setq last-point containing-sexp)
-          (unless calculated
-            (condition-case ()
-                (progn (backward-up-list 1)
-                       (setq depth (1+ depth)))
-              (error
-               (setq depth lisp-indent-maximum-backtracking))))))
+                          sexp-column normal-indent))))))
+        (goto-char containing-sexp)
+        (unless calculated
+          (condition-case ()
+              (progn (backward-up-list 1)
+                     (setq depth (1+ depth)))
+            (error
+             (setq depth lisp-indent-maximum-backtracking))))))
 
-      (or calculated tentative-calculated
-          ;; Fallback.
-          ;;
-          ;; Instead of punting directly to calculate-lisp-indent we
-          ;; handle a few of cases it doesn't deal with:
-          ;;
-          ;; A: (foo (
-          ;;          bar zot
-          ;;          quux))
-          ;;
-          ;;    would align QUUX with ZOT.
-          ;;
-          ;; B:
-          ;;   (foo (or x
-          ;;            y) t
-          ;;        z)
-          ;;
-          ;;   would align the Z with Y.
-          ;;
-          ;; C:
-          ;;   (foo ;; Comment
-          ;;        (bar)
-          ;;        ;; Comment 2
-          ;;        (quux))
-          ;;
-          ;;   would indent BAR and QUUX by one.
-          (ignore-errors
-            (save-excursion
-              (goto-char indent-point)
-              (back-to-indentation)
-              (let ((p (point)))
-                (goto-char containing-form-start)
-                (down-list)
-                (let ((one (current-column)))
-                  (skip-chars-forward " \t")
-                  (if (or (eolp) (looking-at ";"))
-                      ;; A.
-                      (list one containing-form-start)
-                    (forward-sexp 2)
-                    (backward-sexp)
-                    (if (/= p (point))
-                        ;; B.
-                        (list (current-column) containing-form-start)
-                      (backward-sexp)
-                      (forward-sexp)
-                      (let ((tmp (+ (current-column) 1)))
-                        (skip-chars-forward " \t")
-                        (if (looking-at ";")
-                            ;; C.
-                            (list tmp containing-form-start)))))))))))))
+    (or calculated tentative-calculated
+        (list normal-indent containing-form-start))))
 
+(defun common-lisp-normal-indent (indent-point containing-form-start)
+  (save-excursion
+    (goto-char indent-point)
+    (back-to-indentation)
+    (goto-char containing-form-start)
+    (down-list)
+    (let ((one (current-column)))
+      (skip-chars-forward " \t")
+      (if (or (eolp)
+              (if lisp-indent-apparent-data
+                  (looking-at ";")
+                  (looking-at "[;:#\"(]")))
+          ;; Indent one column from the opening paren.
+          one
+        ;; Skip over the sexp in the function name position.
+        (forward-sexp)
+        (skip-chars-forward " \t")
+        (let ((first-arg-or-comment-pos (point)))
+          (goto-char indent-point)
+          (common-lisp-backward-comment-or-sexp)
+          (while (and (< first-arg-or-comment-pos (point))
+                      (/= (point) (save-excursion
+                                    (back-to-indentation)
+                                    (point))))
+            (common-lisp-backward-comment-or-sexp)))
+        (if (or (looking-at ";;") (not (looking-at ";")))
+            (current-column)
+          one)))))
+
+(defun common-lisp-backward-comment-or-sexp ()
+  (let ((start (point)))
+    (forward-comment -1)
+    (unless (and (looking-at ";")
+                 (/= start (point)))
+      (backward-sexp))))
+
+
+;; Dynamically bound in common-lisp-indent-call-method.
+(defvar lisp-indent-error-function)
 
 (defun common-lisp-indent-call-method (function method path state indent-point
                                        sexp-column normal-indent)
@@ -1037,10 +1041,6 @@ For example, the function `case' has an indent property
                  sexp-column normal-indent)
       (lisp-indent-259 method path state indent-point
                        sexp-column normal-indent))))
-
-;; Dynamically bound in common-lisp-indent-call-method.
-(defvar lisp-indent-error-function)
-
 (defun lisp-indent-report-bad-format (m)
   (error "%s has a badly-formed %s property: %s"
          ;; Love those free variable references!!
@@ -1072,71 +1072,69 @@ environment\\|more\
 
 (defun lisp-properly-indent-lambda-list
     (indent-point sexp-column containing-form-start)
-  (let (limit)
-    (cond
-     ((save-excursion
-        (goto-char indent-point)
-        (back-to-indentation)
-        (setq limit (point))
-        (looking-at lisp-indent-lambda-list-keywords-regexp))
-      ;; We're facing a lambda-list keyword.
-      (if lisp-lambda-list-keyword-alignment
-          ;; Align to the first keyword if any, or to the beginning of
-          ;; the lambda-list.
-          (save-excursion
-            (goto-char containing-form-start)
-            (down-list)
-            (let ((key-indent nil)
-                  (next t))
-              (while (and next (< (point) indent-point))
-                (if (looking-at lisp-indent-lambda-list-keywords-regexp)
-                    (setq key-indent (current-column)
-                          next nil)
-                  (setq next (ignore-errors (forward-sexp) t))
-                  (if next
-                      (ignore-errors
-                        (forward-sexp)
-                        (backward-sexp)))))
-              (or key-indent
-                  (1+ sexp-column))))
-        ;; Align to the beginning of the lambda-list.
-        (1+ sexp-column)))
-     (t
-      ;; Otherwise, align to the first argument of the last lambda-list
-      ;; keyword, the keyword itself, or the beginning of the
-      ;; lambda-list.
-      (save-excursion
-        (goto-char indent-point)
-        (let ((indent nil)
-              (next t))
-          (while (and next (> (point) containing-form-start))
-            (setq next (ignore-errors (backward-sexp) t))
-            (let* ((col (current-column))
-                   (pos
-                    (save-excursion
-                      (ignore-errors (forward-sexp))
-                      (skip-chars-forward " \t")
-                      (if (eolp)
-                          (+ col
-                             lisp-lambda-list-keyword-parameter-indentation)
-                        col))))
-              (cond
-               ((looking-at lisp-indent-lambda-list-single-arg-keywords-regexp)
-                ;; Some keywords such as &whole have a single argument;
-                ;; following arguments are indented to the beginning of the
-                ;; lambda-list.
-                (setq indent col
-                      next nil))
-               ((looking-at lisp-indent-lambda-list-keywords-regexp)
-                (setq indent
-                      (if lisp-lambda-list-keyword-parameter-alignment
-                          (or indent pos)
+  (cond
+   ((save-excursion
+      (goto-char indent-point)
+      (back-to-indentation)
+      (looking-at lisp-indent-lambda-list-keywords-regexp))
+    ;; We're facing a lambda-list keyword.
+    (if lisp-lambda-list-keyword-alignment
+        ;; Align to the first keyword if any, or to the beginning of
+        ;; the lambda-list.
+        (save-excursion
+          (goto-char containing-form-start)
+          (down-list)
+          (let ((key-indent nil)
+                (next t))
+            (while (and next (< (point) indent-point))
+              (if (looking-at lisp-indent-lambda-list-keywords-regexp)
+                  (setq key-indent (current-column)
+                        next nil)
+                (setq next (ignore-errors (forward-sexp) t))
+                (if next
+                    (ignore-errors
+                      (forward-sexp)
+                      (backward-sexp)))))
+            (or key-indent
+                (1+ sexp-column))))
+      ;; Align to the beginning of the lambda-list.
+      (1+ sexp-column)))
+   (t
+    ;; Otherwise, align to the first argument of the last lambda-list
+    ;; keyword, the keyword itself, or the beginning of the
+    ;; lambda-list.
+    (save-excursion
+      (goto-char indent-point)
+      (let ((indent nil)
+            (next t))
+        (while (and next (> (point) containing-form-start))
+          (setq next (ignore-errors (backward-sexp) t))
+          (let* ((col (current-column))
+                 (pos
+                  (save-excursion
+                    (ignore-errors (forward-sexp))
+                    (skip-chars-forward " \t")
+                    (if (eolp)
                         (+ col
-                           lisp-lambda-list-keyword-parameter-indentation))
-                      next nil))
-               (t
-                (setq indent col)))))
-          (or indent (1+ sexp-column))))))))
+                           lisp-lambda-list-keyword-parameter-indentation)
+                      col))))
+            (cond
+             ((looking-at lisp-indent-lambda-list-single-arg-keywords-regexp)
+              ;; Some keywords such as &whole have a single argument;
+              ;; following arguments are indented to the beginning of the
+              ;; lambda-list.
+              (setq indent col
+                    next nil))
+             ((looking-at lisp-indent-lambda-list-keywords-regexp)
+              (setq indent
+                    (if lisp-lambda-list-keyword-parameter-alignment
+                        (or indent pos)
+                      (+ col
+                         lisp-lambda-list-keyword-parameter-indentation))
+                    next nil))
+             (t
+              (setq indent col)))))
+        (or indent (1+ sexp-column)))))))
 
 (defun common-lisp-lambda-list-initial-value-form-p (point)
   (let ((state 'x)
@@ -1332,7 +1330,7 @@ environment\\|more\
              path state indent-point sexp-column normal-indent)))
 
 (defun lisp-indent-defsetf
-    (path state indent-point sexp-column normal-indent)
+    (path state indent-point sexp-column _normal-indent)
   (list
    (cond
     ;; Inside the lambda-list in a long-form defsetf.
@@ -1395,7 +1393,7 @@ environment\\|more\
        (common-lisp-get-indentation 'defun)))
    path state indent-point sexp-column normal-indent))
 
-(defun lisp-indent-function-lambda-hack (path state indent-point
+(defun lisp-indent-function-lambda-hack (path _state _indent-point
                                          sexp-column normal-indent)
   ;; indent (function (lambda () <newline> <body-forms>)) kludgily.
   (if (or (cdr path) ; wtf?
@@ -1413,7 +1411,7 @@ environment\\|more\
               (+ sexp-column lisp-body-indent)))
        (error (+ sexp-column lisp-body-indent)))))
 
-(defun lisp-indent-loop (path state indent-point sexp-column normal-indent)
+(defun lisp-indent-loop (path state indent-point _sexp-column normal-indent)
   (if (cdr path)
       normal-indent
     (let* ((loop-start (elt state 1))
@@ -1649,7 +1647,7 @@ Cause subsequent clauses to be indented.")
   "Regexp matching if* keywords")
 
 (defun common-lisp-indent-if*
-    (path parse-state indent-point sexp-column normal-indent)
+    (_path parse-state indent-point _sexp-column _normal-indent)
   (list (common-lisp-indent-if*-1 parse-state indent-point)
 	(common-lisp-indent-parse-state-start parse-state)))
 

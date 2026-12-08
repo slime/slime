@@ -53,22 +53,24 @@
   #+clasp '(metering (swank clasp) (swank gray))
   #+mkcl '((swank mkcl) (swank gray))
   #+mezzano '((swank mezzano) (swank gray))
+  #+dotcl '((swank dotcl) (swank gray))
   )
 
 (defparameter *implementation-features*
   '(:allegro :lispworks :sbcl :clozure :cmu :clisp :ccl :corman :cormanlisp
-    :armedbear :gcl :ecl :scl :mkcl :clasp :mezzano))
+    :armedbear :gcl :ecl :scl :mkcl :clasp :mezzano :dotcl))
 
 (defparameter *os-features*
   '(:macosx :linux :windows :mswindows :win32 :solaris :darwin :sunos :hpux
-    :unix :mezzano))
+    :unix :mezzano :android :haiku :emscripten :wasi :cosmo))
 
 (defparameter *architecture-features*
   '(:powerpc :ppc :ppc64 :x86 :x86-64 :x86_64 :amd64 :i686 :i586 :i486 :pc386 :iapx386
     :sparc64 :sparc :hppa64 :hppa :arm :armv5l :armv6l :armv7l :arm64 :aarch64
     :pentium3 :pentium4
-    :mips :mipsel :loongarch64
-    :java-1.4 :java-1.5 :java-1.6 :java-1.7))
+    :mips :mipsel :loongarch64 :riscv
+    :java-1.4 :java-1.5 :java-1.6 :java-1.7
+    :wasm32 :wasm64))
 
 (defun q (s) (read-from-string s))
 
@@ -110,7 +112,8 @@
   #+ecl (ecl-version-string)
   #+clasp (clasp-version-string)
   #+mezzano (let ((s (lisp-implementation-version)))
-              (subseq s 0 (position #\space s))))
+              (subseq s 0 (position #\space s)))
+  #+dotcl (lisp-implementation-version))
 
 (defun unique-dir-name ()
   "Return a name that can be used as a directory name that is
@@ -257,7 +260,7 @@ If LOAD is true, load the fasl file."
     swank-c-p-c swank-arglists swank-fuzzy
     swank-fancy-inspector
     swank-presentations
-    #+(or asdf2 asdf3 sbcl ecl) swank-asdf
+    #+(or asdf2 asdf3 sbcl) swank-asdf
     swank-package-fu
     swank-hyperdoc
     #+sbcl swank-sbcl-exts
@@ -344,7 +347,7 @@ If DELETE is true, delete any existing SWANK packages.
 If RELOAD is true, reload SWANK, even if the SWANK package already exists.
 If LOAD-CONTRIBS is true, load all contribs
 If SETUP is true, load user init files and initialize some
-global variabes in SWANK."
+global variables in SWANK."
   (when from-emacs
     (setf *started-from-emacs* t))
   (when (and delete (find-package :swank))
@@ -387,7 +390,7 @@ global variabes in SWANK."
   package definition is subsequently reevaluated. See the section on
   [package variance](http://www.sbcl.org/manual/#Package-Variance) in
   the SBCL manual."
-  `(eval-when (:compile-toplevel :load-toplevel, :execute)
+  `(eval-when (:compile-toplevel :load-toplevel :execute)
      (locally
          (declare #+sbcl
                   (sb-ext:muffle-conditions sb-kernel::package-at-variance))

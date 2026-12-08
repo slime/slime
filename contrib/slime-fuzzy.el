@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 (require 'slime)
 (require 'slime-repl)
 (require 'slime-c-p-c)
@@ -109,7 +110,7 @@ temporarily during completion.")
 ;; before everything else.
 (setf minor-mode-map-alist
       (cl-stable-sort minor-mode-map-alist
-                      (lambda (a b)
+                      (lambda (a _b)
                         (eq a 'slime-fuzzy-target-buffer-completions-mode))
                       :key #'car))
 
@@ -269,10 +270,7 @@ most recently enclosed macro or function."
       (let ((comint-completion-addsuffix '("/" . "")))
         (if slime-when-complete-filename-expand
             (comint-replace-by-expanded-filename)
-            ;; FIXME: use `comint-filename-completion' when dropping emacs23
-            (funcall (if (>= emacs-major-version 24)
-                         'comint-filename-completion
-                         'comint-dynamic-complete-as-filename)))
+            (comint-filename-completion))
         nil)
       (let* ((end (move-marker (make-marker) (slime-symbol-end-pos)))
              (beg (move-marker (make-marker) (slime-symbol-start-pos)))
@@ -328,7 +326,7 @@ proper text properties."
                               (length (cl-second chunk)))
                            'face 'bold))
       (put-text-property start (point) 'mouse-face 'highlight)
-      (dotimes (i (- max-length (- end start)))
+      (dotimes (_ (- max-length (- end start)))
         (insert " "))
       (insert (format "  %s\n"
                       classification-string))
@@ -360,7 +358,7 @@ so that the new text is present."
       (minibufferp buffer)))
 
 (defun slime-fuzzy-choices-buffer (completions interrupted-p start end)
-  "Creates (if neccessary), populates, and pops up the *Fuzzy
+  "Creates (if necessary), populates, and pops up the *Fuzzy
 Completions* buffer with the completions from `completions' and
 the completion slot in the current buffer bounded by `start' and
 `end'.  This saves the window configuration before popping the
@@ -401,12 +399,12 @@ done."
         (setf max-length (max max-length (length (cl-first completion)))))
 
       (insert "Completion")
-      (dotimes (i (- max-length 10)) (insert " "))
+      (dotimes (_ (- max-length 10)) (insert " "))
       ;;     Flags
       ;; ... -------
       ;;     bfgctmspa
       (insert "  Flags\n")
-      (dotimes (i max-length) (insert "-"))
+      (dotimes (_ max-length) (insert "-"))
       (insert " ")
       (insert " ---------\n")
       (setq slime-fuzzy-first (point))

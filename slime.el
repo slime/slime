@@ -60,8 +60,8 @@
 (require 'cl-lib)
 
 (eval-and-compile
-  (if (< emacs-major-version 23)
-      (error "Slime requires an Emacs version of 23, or above")))
+  (if (< emacs-major-version 24)
+      (error "Slime requires an Emacs version of 24, or above")))
 
 (require 'hyperspec "lib/hyperspec")
 (require 'thingatpt)
@@ -170,6 +170,13 @@ debugger backtraces and apropos listings."
 This applies to the *inferior-lisp* buffer and the network connections."
   :type 'boolean
   :group 'slime-ui)
+
+(defcustom slime-close-old-connections nil
+  "Call `slime-disconnect-all' before connecting with `slime-connect'."
+  :type '(choice (const nil)
+          (const ask)
+          (const t))
+  :group 'slime-lisp)
 
 ;;;;; slime-lisp
 
@@ -394,7 +401,7 @@ Works like `completion-at-point-functions'.
 
 (defmacro define-sldb-faces (&rest faces)
   "Define the set of SLDB faces.
-Each face specifiation is (NAME DESCRIPTION &optional PROPERTIES).
+Each face specification is (NAME DESCRIPTION &optional PROPERTIES).
 NAME is a symbol; the face will be called sldb-NAME-face.
 DESCRIPTION is a one-liner for the customization buffer.
 PROPERTIES specifies any default face properties."
@@ -433,7 +440,7 @@ PROPERTIES specifies any default face properties."
                   '(:inherit font-lock-variable-name-face))
   (local-value    "local variable values")
   (catch-tag      "catch tags"
-                  '(:inherit highlight)))
+                  '(:inherit font-lock-variable-name-face)))
 
 
 ;;;; Minor modes
@@ -442,7 +449,7 @@ PROPERTIES specifies any default face properties."
 
 (defvar slime-mode-indirect-map (make-sparse-keymap)
   "Empty keymap which has `slime-mode-map' as it's parent.
-This is a hack so that we can reinitilize the real slime-mode-map
+This is a hack so that we can reinitialize the real slime-mode-map
 more easily. See `slime-init-keymaps'.")
 
 (defvar slime-buffer-connection)
@@ -748,6 +755,14 @@ corresponding values in the CDR of VALUE."
                                  ,struct-var)))))
                     slots)
          . ,body))))
+
+;;; A copy of static-if from emacs 30.2
+(defmacro slime-static-if (condition then-form &rest else-forms)
+  (declare (indent 2)
+           (debug (sexp sexp &rest sexp)))
+  (if (eval condition lexical-binding)
+      then-form
+      (cons 'progn else-forms)))
 
 ;;;;; Very-commonly-used functions
 
@@ -1118,9 +1133,12 @@ DIRECTORY change to this directory before starting the process.
                        nil nil '(slime-connect-port-history . 1)))
                      nil t))
   (slime-setup)
-  (when (and interactive-p
+  (when (and slime-close-old-connections
+             interactive-p
              slime-net-processes
-             (y-or-n-p "Close old connections first? "))
+             (if (eq slime-close-old-connections 'ask)
+                 (y-or-n-p "Close old connections first? ")
+                 t))
     (slime-disconnect-all))
   (message "Connecting to Swank on port %S.." port)
   (slime-setup-connection (apply 'slime-net-connect host port parameters)))
@@ -1237,7 +1255,7 @@ Return the created process."
   (slime-read-port-and-connect process))
 
 (defvar slime-inferior-lisp-args nil
-  "A buffer local variable in the inferior proccess.
+  "A buffer local variable in the inferior process.
 See `slime-start'.")
 
 (defun slime-start-swank-server (process args)
@@ -1494,9 +1512,11 @@ EVAL'd by Lisp."
                    (concat (slime-prin1-to-string sexp) "\n")
                    'utf-8-unix))
          (string (concat (slime-net-encode-length (length payload))
-                         payload)))
+                         payload))
+         (sender (or (process-get proc 'slime-net-send-function)
+                     #'process-send-string)))
     (slime-log-event sexp)
-    (process-send-string proc string)))
+    (funcall sender proc string)))
 
 (defun slime-safe-encoding-p (coding-system string)
   "Return true iff CODING-SYSTEM can safely encode STRING."
@@ -1577,10 +1597,34 @@ EVAL'd by Lisp."
                  (progn
                    (decode-coding-region start end 'utf-8-unix)
                    (setq end (point-max))
-                   (read (current-buffer)))
+                   ;; Swank never sends #N= syntax.  Rejecting it means
+                   ;; slime-net-check-object doesn't need to check for cycles.
+                   (let ((read-circle nil))
+                     (slime-net-check-object (read (current-buffer)))))
                (error
                 (slime-handle-net-read-error error))))
       (delete-region (point-min) end))))
+
+(defun slime-net-check-object (object)
+  "Signal an error unless OBJECT is known safe.
+Accepts conses, symbols, numbers, and strings without text properties.
+Text properties like `display' can run Elisp when the string is shown.
+Return OBJECT."
+  (cond ((consp object)
+         (cl-loop for tail on object
+                  do (slime-net-check-object (car tail))
+                  ;; final tail is nil for normal lists,
+                  ;; or the last element in a dotted list
+                  finally (slime-net-check-object tail)))
+        ((stringp object)
+         (when (or (text-properties-at 0 object) (next-property-change 0 object))
+           (signal 'invalid-read-syntax
+                   '("Text properties are not allowed in Swank messages"))))
+        ((not (or (symbolp object) (numberp object)))
+         (signal 'invalid-read-syntax
+                 (list (format "%s is not allowed in Swank messages"
+                               (type-of object))))))
+  object)
 
 (defun slime-net-decode-length ()
   (string-to-number (buffer-substring-no-properties (point) (+ (point) 6))
@@ -2132,14 +2176,26 @@ or nil if nothing suitable can be found.")
 ;;  (in-package |CL|)
 ;;  (in-package #+ansi-cl :cl #-ansi-cl 'lisp)
 
+;;; Note that when the cursor is within the in-package form, this
+;;; can return nil.
 (defun slime-search-buffer-package ()
   (let ((case-fold-search t)
         (regexp (concat "^[ \t]*(\\(cl:\\|common-lisp:\\)?in-package\\>[ \t']*"
-                        "\\([^)]+\\)[ \t]*)")))
-    (save-excursion
-      (when (or (re-search-backward regexp nil t)
-                (re-search-forward regexp nil t))
-        (match-string-no-properties 2)))))
+                        "\\([^)]+\\)[ \t]*)"))
+        result)
+    (dolist (search-forward-p '(nil t))
+      (save-excursion
+        (while (and (not result)
+                    (if search-forward-p
+                        (re-search-forward regexp nil t)
+                      (re-search-backward regexp nil t)))
+          (let ((ppss (save-excursion
+                        (syntax-ppss (match-beginning 0)))))
+            ;; Skip matches in strings and comments (including the #|
+            ;; |# syntax).
+            (unless (or (nth 3 ppss) (nth 4 ppss))
+              (setq result (match-string-no-properties 2)))))))
+    result))
 
 ;;; Synchronous requests are implemented in terms of asynchronous
 ;;; ones. We make an asynchronous request with a continuation function
@@ -2149,9 +2205,13 @@ or nil if nothing suitable can be found.")
 (defvar slime-stack-eval-tags nil
   "List of stack-tags of continuations waiting on the stack.")
 
-(defun slime-eval (sexp &optional package)
+(defun slime-eval (sexp &optional package thread)
   "Evaluate EXPR on the superior Lisp and return the result."
   (when (null package) (setq package (slime-current-package)))
+  (unless thread
+    (setf thread slime-current-thread))
+  (when (eq slime-current-thread :repl-thread)
+    (setq thread :inactive-repl-thread))
   (let* ((tag (cl-gensym (format "slime-result-%d-"
                                  (1+ (slime-continuation-counter)))))
 	 (slime-stack-eval-tags (cons tag slime-stack-eval-tags)))
@@ -2159,7 +2219,7 @@ or nil if nothing suitable can be found.")
      #'funcall
      (catch tag
        (slime-rex (tag sexp)
-           (sexp package)
+           (sexp package thread)
          ((:ok value)
           (unless (member tag slime-stack-eval-tags)
             (error "Reply to canceled synchronous eval request tag=%S sexp=%S"
@@ -2175,11 +2235,15 @@ or nil if nothing suitable can be found.")
              (error "Lisp connection closed unexpectedly"))
            (accept-process-output nil 0.01)))))))
 
-(defun slime-eval-async (sexp &optional cont package)
+(defun slime-eval-async (sexp &optional cont package thread)
   "Evaluate EXPR on the superior Lisp and call CONT with the result."
   (declare (indent 1))
+  (unless thread
+    (setf thread slime-current-thread))
+  (when (eq slime-current-thread :repl-thread)
+    (setq thread :inactive-repl-thread))
   (slime-rex (cont (buffer (current-buffer)))
-      (sexp (or package (slime-current-package)))
+      (sexp (or package (slime-current-package)) thread)
     ((:ok result)
      (when cont
        (set-buffer buffer)
@@ -2194,9 +2258,16 @@ or nil if nothing suitable can be found.")
 
 ;;; These functions can be handy too:
 
+(defun slime-active-connections ()
+  (setf slime-net-processes
+        (cl-remove-if-not (lambda (conn)
+                            (eq (process-status conn) 'open))
+                          slime-net-processes)))
+
 (defun slime-connected-p ()
   "Return true if the Swank connection is open."
-  (not (null slime-net-processes)))
+  (when (slime-active-connections)
+    t))
 
 (defun slime-check-connected ()
   "Signal an error if we are not connected to Lisp."
@@ -2553,7 +2624,7 @@ region that will be compiled.")
                (:conc-name slime-compilation-result.)
                (:constructor nil)
                (:copier nil))
-  tag notes successp duration loadp faslfile)
+  tag notes successp duration loadp faslfile return-type)
 
 (defvar slime-last-compilation-result nil
   "The result of the most recently issued compilation.")
@@ -2675,12 +2746,16 @@ ASK asks the user."
     (always t)
     (ask (y-or-n-p "Compilation failed.  Load fasl file anyway? "))))
 
+(defvar slime-show-return-type-after-compilation nil)
+
 (defun slime-compilation-finished (result)
   (with-struct (slime-compilation-result. notes duration successp
-                                          loadp faslfile) result
+                                          loadp faslfile return-type) result
     (setf slime-last-compilation-result result)
     (slime-show-note-counts notes duration (cond ((not loadp) successp)
-                                                 (t (and faslfile successp))))
+                                                 (t (and faslfile successp)))
+                            (and slime-show-return-type-after-compilation
+                                 return-type))
     (when slime-highlight-compiler-notes
       (slime-highlight-notes notes))
     (run-hook-with-args 'slime-compilation-finished-hook notes)
@@ -2689,7 +2764,7 @@ ASK asks the user."
                    (slime-load-failed-fasl-p)))
       (slime-eval-async `(swank:load-file ,faslfile)))))
 
-(defun slime-show-note-counts (notes secs successp)
+(defun slime-show-note-counts (notes secs successp &optional return-type)
   (message (concat
             (cond (successp "Compilation finished")
                   (t (slime-add-face 'font-lock-warning-face
@@ -2704,7 +2779,10 @@ ASK asks the user."
              (sort (slime-alistify notes #'slime-note.severity #'eq)
                    (lambda (x y) (slime-severity< (car y) (car x))))
              "  ")
-            (if secs (format "  [%.2f secs]" secs)))))
+            (if secs (format "  [%.2f secs]" secs))
+            (when return-type
+              " => ")
+            return-type)))
 
 (defun slime-highlight-notes (notes)
   "Highlight compiler notes, warnings, and errors in the buffer."
@@ -2833,7 +2911,7 @@ Each newlines and following indentation is replaced by a single space."
     (slime-insert-compilation-log notes)
     (compilation-mode)))
 
-(defun slime-maybe-show-compilation-log (notes)
+(defun slime-maybe-show-compilation-log (notes &optional return-type)
   "Display the log on failed compilations or if NOTES is non-nil."
   (slime-create-compilation-log notes)
   (with-struct (slime-compilation-result. notes duration successp)
@@ -3298,7 +3376,8 @@ you should check twice before modifying.")
   (slime-dcase position
     ((:position pos)
      (goto-char 1)
-     (forward-char (- (1- pos) (slime-eol-conversion-fixup (1- pos)))))
+     (let ((pos (byte-to-position pos)))
+       (forward-char (- (1- pos) (slime-eol-conversion-fixup (1- pos))))))
     ((:offset start offset)
      (goto-char start)
      (forward-char offset))
@@ -3454,7 +3533,7 @@ are supported:
 ;; may have been modified (but hopefully not near the beginning!)
 
 (defun slime-isearch (string)
-  "Find the longest occurence of STRING either backwards of forwards.
+  "Find the longest occurrence of STRING either backwards of forwards.
 If multiple matches exist the choose the one nearest to point."
   (goto-char
    (let* ((start (point))
@@ -3567,12 +3646,12 @@ The highlighting is automatically undone with a timer."
 
 (defun slime-find-next-note ()
   "Go to the next position with the `slime-note' text property.
-Retuns the note overlay if such a position is found, otherwise nil."
+Returns the note overlay if such a position is found, otherwise nil."
   (slime-search-property 'slime-note nil #'slime-note-at-point))
 
 (defun slime-find-previous-note ()
   "Go to the next position with the `slime-note' text property.
-Retuns the note overlay if such a position is found, otherwise nil."
+Returns the note overlay if such a position is found, otherwise nil."
   (slime-search-property 'slime-note t #'slime-note-at-point))
 
 
@@ -3807,7 +3886,7 @@ FILE-ALIST is an alist of the form ((FILENAME . (XREF ...)) ...)."
     (goto-char point)))
 
 (defun slime-postprocess-xref (original-xref)
-  "Process (for normalization purposes) an Xref comming directly
+  "Process (for normalization purposes) an Xref coming directly
 from SWANK before the rest of Slime sees it. In particular,
 convert ETAGS based xrefs to actual file+position based
 locations."
@@ -4067,9 +4146,9 @@ inserted in the current buffer."
      (slime-eval-print string))))
 
 (defvar slime-transcript-start-hook nil
-  "Hook run before start an evalution.")
+  "Hook run before start an evaluation.")
 (defvar slime-transcript-stop-hook nil
-  "Hook run after finishing a evalution.")
+  "Hook run after finishing a evaluation.")
 
 (defun slime-display-eval-result (value)
   (slime-message "%s" value))
@@ -4137,7 +4216,9 @@ inserted in the current buffer."
 Use `slime-re-evaluate-defvar' if the from starts with '(defvar'"
   (interactive)
   (let ((form (slime-defun-at-point)))
-    (cond ((string-prefix-p "(defvar " form t)
+    (cond ((or (string-prefix-p "(defvar " form t)
+               (string-prefix-p "(defglobal " form t)
+               (string-prefix-p "(sb-ext:defglobal " form t))
            (slime-re-evaluate-defvar form))
           (t
            (slime-interactive-eval form)))))
@@ -4638,16 +4719,24 @@ source-location."
                       (slime-one-line-ify label))
                      (insert "\n"))))
   ;; Remove the final newline to prevent accidental window-scrolling
-  (backward-delete-char 1)
+  (delete-char -1)
   (insert " "))
+
+(defvar slime-xref-next-line-show t
+  "If T, opens the next location, if NIL, just moves the pointer to the next location")
 
 (defun slime-xref-next-line ()
   (interactive)
-  (slime-xref-show-location (slime-search-property 'slime-location)))
+  (let ((loc (slime-search-property 'slime-location)))
+    (when slime-xref-next-line-show
+      (slime-xref-show-location loc))))
 
 (defun slime-xref-prev-line ()
   (interactive)
-  (slime-xref-show-location (slime-search-property 'slime-location t)))
+  (beginning-of-line)
+  (let ((loc (slime-search-property 'slime-location t)))
+    (when slime-xref-next-line-show
+      (slime-xref-show-location loc))))
 
 (defun slime-xref-show-location (loc)
   (cl-ecase (car loc)
@@ -4671,7 +4760,8 @@ This is used by `slime-goto-next-xref'")
     (setq slime-next-location-function 'slime-goto-next-xref)
     (setq slime-previous-location-function 'slime-goto-previous-xref)
     (setq slime-xref-last-buffer (current-buffer))
-    (goto-char (point-min))))
+    (goto-char (point-min))
+    (forward-line 1)))
 
 (defun slime-show-xrefs (xrefs type symbol package)
   "Show the results of an XREF query."
@@ -4999,7 +5089,8 @@ function name is prompted."
                                                          do
                                                          (slime-insert-xrefs
                                                           (cadr (slime-analyze-xrefs refs))))
-                                                (goto-char (point-min))))))))
+                                                (goto-char (point-min))
+                                                (forward-line 2)))))))
 
 ;;;; Macroexpansion
 
@@ -5035,7 +5126,7 @@ function name is prompted."
       (undo-only arg))))
 
 (defvar slime-eval-macroexpand-expression nil
-  "Specifies the last macroexpansion preformed.
+  "Specifies the last macroexpansion performed.
 This variable specifies both what was expanded and how.")
 
 (defun slime-eval-macroexpand (expander &optional string)
@@ -5506,14 +5597,12 @@ If LEVEL isn't the same as in the buffer reinitialize the buffer."
               (t
                (sldb--mark-last-window (selected-window))
                ;; An interactive exit should restore configuration per
-               ;; `quit-window's protocol. FIXME: remove
-               ;; `previous-window' hack when dropping Emacs23 support
+               ;; `quit-window's protocol.
                (let ((previous-window (window-parameter (selected-window)
                                                         'sldb-restore)))
                  (quit-window t)
-                 (if (and (not (>= emacs-major-version 24))
-                          (window-live-p previous-window))
-                     (select-window previous-window)))))))))
+                 (when (window-live-p previous-window)
+                   (select-window previous-window)))))))))
 
 (defun sldb-close-step-buffer (buffer)
   (when (buffer-live-p buffer)
@@ -5898,15 +5987,18 @@ The details include local variable bindings and CATCH-tags."
                                    'sldb-detailed-frame-line-face))
         (let ((indent1 "      ")
               (indent2 "        "))
-          (insert indent1 (sldb-in-face section
-                            (if locals "Locals:" "[No Locals]")) "\n")
-          (sldb-insert-locals locals indent2 frame)
+          (when locals
+            (sldb-insert-locals locals indent2 frame))
           (when catches
-            (insert indent1 (sldb-in-face section "Catch-tags:") "\n")
+            (insert indent1 (sldb-in-face section "Catch tags") "\n")
             (dolist (tag catches)
               (slime-propertize-region `(catch-tag ,tag)
                 (insert indent2 (sldb-in-face catch-tag (format "%s" tag))
                         "\n"))))
+          (when (and (not catches)
+                     (not locals))
+            (insert indent1 (sldb-in-face detailed-frame-line
+                                          "[Nothing here]") "\n"))
           (setq end (point)))))
     (slime--display-region (point) end)))
 
@@ -6469,11 +6561,7 @@ was called originally."
         (fstring "%s%2s  %-10s  %-17s  %-7s %-s\n"))
     (insert (format fstring " " "Nr" "Name" "Port" "Pid" "Type")
             (format fstring " " "--" "----" "----" "---" "----"))
-    (setf slime-net-processes
-          (cl-remove-if-not (lambda (conn)
-                              (eq (process-status conn) 'open))
-                            slime-net-processes))
-    (dolist (p (reverse slime-net-processes))
+    (dolist (p (reverse (slime-active-connections)))
       (when (eq default p) (setf default-pos (point)))
       (slime-insert-propertized
        (list 'slime-connection p)
@@ -6571,7 +6659,7 @@ KILL-BUFFER hooks for the inspector buffer."
                     'face 'slime-inspector-value-face)
             (insert title))
           (while (eq (char-before) ?\n)
-            (backward-delete-char 1))
+            (delete-char -1))
           (insert "\n" (fontify label "--------------------") "\n")
           (save-excursion
             (slime-inspector-insert-content content))
@@ -6601,23 +6689,29 @@ If PREV resp. NEXT are true insert more-buttons as needed."
     (when (and next (< end len))
       (slime-inspector-insert-more-button end nil))))
 
+(defcustom slime-inspector-ispec-functions nil
+  "List of functions to handle custom ispecs."
+  :type 'hook
+  :group 'slime)
+
 (defun slime-inspector-insert-ispec (ispec)
   (if (stringp ispec)
       (insert ispec)
-    (slime-dcase ispec
-      ((:value string id)
-       (slime-propertize-region
-           (list 'slime-part-number id
-                 'mouse-face 'highlight
-                 'face 'slime-inspector-value-face)
-         (insert string)))
-      ((:label string)
-       (insert (slime-inspector-fontify label string)))
-      ((:action string id)
-       (slime-insert-propertized (list 'slime-action-number id
-                                       'mouse-face 'highlight
-                                       'face 'slime-inspector-action-face)
-                                 string)))))
+    (or (run-hook-with-args-until-success 'slime-inspector-ispec-functions ispec)
+        (slime-dcase ispec
+          ((:value string id)
+           (slime-propertize-region
+               (list 'slime-part-number id
+                     'mouse-face 'highlight
+                     'face 'slime-inspector-value-face)
+             (insert string)))
+          ((:label string)
+           (insert (slime-inspector-fontify label string)))
+          ((:action string id)
+           (slime-insert-propertized (list 'slime-action-number id
+                                           'mouse-face 'highlight
+                                           'face 'slime-inspector-action-face)
+                                     string))))))
 
 (defun slime-inspector-position ()
   "Return a pair (Y-POSITION X-POSITION) representing the
@@ -6644,7 +6738,7 @@ position of point in the current buffer."
 
 (defun slime-inspector-operate-on-point ()
   "Invoke the command for the text at point.
-1. If point is on a value then recursivly call the inspector on
+1. If point is on a value then recursively call the inspector on
 that value.
 2. If point is on an action then call that action.
 3. If point is on a range-button fetch and insert the range."
@@ -7060,6 +7154,36 @@ Only considers buffers that are not already visible."
         (t
          spec)))
 
+(defconst slime-safe-indentation-functions
+  '(lisp-indent-tagbody lisp-indent-do lisp-indent-defsetf
+    lisp-indent-defmethod lisp-indent-function-lambda-hack
+    lisp-indent-loop common-lisp-indent-if*)
+  "Indent functions from slime-cl-indent and cl-indent that specs may name.
+These only inspect the buffer and dispatch through fixed specs, so
+calling them with any arguments is harmless.")
+
+(defun slime-safe-indentation-spec-p (spec)
+  "Return non-nil if SPEC cannot make Emacs call an arbitrary function.
+SPEC has already been processed by `slime-intern-indentation-spec'.
+
+SPEC is safe if it is (as SYMBOL), an alias to SYMBOL's locally
+configured indentation, or a tree whose leaves are all integers,
+members of `slime-safe-indentation-functions', or one of nil, defun,
+&lambda, &body, &rest, &whole.  The indenters run code only by calling
+a symbol taken from the spec, and none of these leaves is callable
+except the known-safe indent functions, so this holds however the
+leaves are arranged.  A malformed spec can at worst make indentation
+signal an error."
+  (pcase spec
+    (`(as ,(pred symbolp)) t)
+    (_ (cl-labels ((safe-p (x)
+                     (if (consp x)
+                         (and (safe-p (car x)) (safe-p (cdr x)))
+                       (or (integerp x)
+                           (memq x '(nil defun &lambda &body &rest &whole))
+                           (memq x slime-safe-indentation-functions)))))
+         (safe-p spec)))))
+
 ;; FIXME: restore the old version without per-package
 ;; stuff. slime-indentation.el should be able tho disable the simple
 ;; version if needed.
@@ -7073,17 +7197,19 @@ is setup, unless the user already set one explicitly."
     (let ((symbol (intern (car info)))
           (indent (slime-intern-indentation-spec (cl-second info)))
           (packages (cl-third info)))
-      (if (and (boundp 'common-lisp-system-indentation)
-               (fboundp 'slime-update-system-indentation))
-          ;; A table provided by slime-cl-indent.el.
-          (funcall #'slime-update-system-indentation symbol indent packages)
-        ;; Does the symbol have an indentation value that we set?
-        (when (equal (get symbol 'common-lisp-indent-function)
-                     (get symbol 'slime-indent))
-          (put symbol 'common-lisp-indent-function indent)
-          (put symbol 'slime-indent indent)))
-      (run-hook-with-args 'slime-indentation-update-hooks
-                          symbol indent packages))))
+      (if (not (slime-safe-indentation-spec-p indent))
+          (message "Ignoring unsafe indentation spec for %s" symbol)
+        (if (and (boundp 'common-lisp-system-indentation)
+                 (fboundp 'slime-update-system-indentation))
+            ;; A table provided by slime-cl-indent.el.
+            (funcall #'slime-update-system-indentation symbol indent packages)
+          ;; Does the symbol have an indentation value that we set?
+          (when (equal (get symbol 'common-lisp-indent-function)
+                       (get symbol 'slime-indent))
+            (put symbol 'common-lisp-indent-function indent)
+            (put symbol 'slime-indent indent)))
+        (run-hook-with-args 'slime-indentation-update-hooks
+                            symbol indent packages)))))
 
 
 ;;;; Contrib modules
@@ -7611,11 +7737,25 @@ and skips comments."
 (defun slime-region-for-defun-at-point ()
   "Return the start and end position of defun at point."
   (save-excursion
-    (save-match-data
-      (end-of-defun)
-      (let ((end (point)))
-        (beginning-of-defun)
-        (list (point) end)))))
+   (save-match-data
+    (end-of-defun)
+    (let ((end (point)))
+      (beginning-of-defun)
+      (let ((start (point))
+            (local-funs (ignore-errors
+                         (save-excursion
+                          (backward-up-list 1)
+                          (let ((point (point)))
+                            (down-list 1)
+                            (when (member-ignore-case (slime-symbol-at-point)
+                                                      '("flet" "labels" "macrolet" "symbol-macrolet"))
+                              point))))))
+        (or (when local-funs
+              (goto-char local-funs)
+              (ignore-errors (forward-sexp))
+              (let ((local-funs-end (point)))
+                (list local-funs local-funs-end)))
+            (list start end)))))))
 
 (defun slime-beginning-of-symbol ()
   "Move to the beginning of the CL-style symbol at point."

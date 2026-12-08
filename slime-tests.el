@@ -100,6 +100,7 @@ Exits Emacs when finished. The exit code is the number of failed tests."
   (defmacro define-slime-ert-test (name &rest args)
     "Like `ert-deftest', but set tags automatically.
 Also don't error if `ert.el' is missing."
+    (declare (indent defun))
     (if (not (featurep 'ert))
         (warn "No ert.el found: not defining test %s"
               name)
@@ -112,7 +113,7 @@ Also don't error if `ert.el' is missing."
         `(ert-deftest ,name () ,(or docstring "No docstring for this test.")
            :tags ',tags
            ,@args))))
-  
+
   (defun split-version-string (string)
     (cl-loop for part in (split-string string "\\.")
              while (string-match-p "^[[:digit:]]+$" part)
@@ -126,7 +127,7 @@ Also don't error if `ert.el' is missing."
               (and (= head-x head-y)
                    (version>= (cdr x) (cdr y)))))
         t))
-  
+
   (defun fails-for-p (fails)
     (cl-loop for fail in fails
              for version = (string-match-p "-" fail)
@@ -394,6 +395,37 @@ conditions (assertions)."
                        nil
                        (slime-sexp-at-point)
                        #'eq)))
+
+(def-slime-test in-package.1 (string matches)
+  "Check that slime-search-buffer-package handles funny cases."
+  '(("(in-package :correct)"
+     ((1 1 ":correct")
+      (2 21 nil)
+      (22 22 ":correct")))
+    ("(in-package \"P1\")\n(defun foo ())\n(cL:in-PACKAGE #:p2)\n(defun bar())\n"
+     ((1 1 "\"P1\"")
+      ;; This is weird but harmless. We are in the first in-package form.
+      (2 17 "#:p2")
+      (18 53 "\"P1\"")
+      (54 69 "#:p2")))
+    ("(in-package :first)\n(in-package :second)\n#|\n(in-package :not-this)\n|#\n\"\n(in-package :or-this)\n\""
+     ((1 1 ":first")
+      ;; Within the (in-package :first)
+      (2 19 ":second")
+      ;; Before the end of (in-package :second)
+      (20 40 ":first")
+      (41 97 ":second"))))
+  (with-temp-buffer
+    (lisp-mode)
+    (insert string)
+    (dolist (match matches)
+      (cl-destructuring-bind (min max expected) match
+        (cl-loop for pos upfrom min upto max
+                 do (goto-char pos)
+                     (let ((package (slime-search-buffer-package)))
+                       (slime-check ("Checking %S => at pos %S got %S"
+                                     match pos package)
+                         (equal package expected))))))))
 
 (def-slime-test narrowing ()
     "Check that narrowing is properly sustained."
@@ -766,7 +798,7 @@ Confirm that SUBFORM is correctly located."
       (slime-wait-condition "Compilation finished" (lambda () (car cell))
                             5)
       (let ((result (cdr cell)))
-        (slime-check "Compilation successfull"
+        (slime-check "Compilation successful"
           (eq (slime-compilation-result.successp result) t))))))
 
 (def-slime-test utf-8-source
@@ -1026,7 +1058,7 @@ Confirm that SUBFORM is correctly located."
 
 (defun slime-execute-as-command (name)
   "Execute `name' as if it was done by the user through the
-Command Loop. Similiar to `call-interactively' but also pushes on
+Command Loop. Similar to `call-interactively' but also pushes on
 the buffer's undo-list."
   (undo-boundary)
   (call-interactively name))
@@ -1340,7 +1372,7 @@ This test will fail more likely before dispatch caches are warmed up."
 
 (def-slime-test disconnect-and-reconnect
     ()
-    "Close the connetion.
+    "Close the connection.
 Confirm that the subprocess continues gracefully.
 Reconnect afterwards."
     '(())
@@ -1387,7 +1419,49 @@ Reconnect afterwards."
 	(setq slime-buffer-connection buffer-connection)
 	(equal expected (slime-modeline-string))))))
 
-
+;;;; Network reader
+
+(defun slime-test-net-packet (text)
+  "Encode TEXT as a Swank packet."
+  (let ((payload (encode-coding-string text 'utf-8-unix)))
+    (concat (slime-net-encode-length (length payload)) payload)))
+
+(defun slime-test-net-read (text)
+  "Read a packet containing TEXT without interactive error handling."
+  (with-temp-buffer
+    (insert (slime-test-net-packet text))
+    (cl-letf (((symbol-function 'slime-handle-net-read-error)
+               (lambda (error) (signal (car error) (cdr error)))))
+      (prog1 (slime-net-read)
+        (should (zerop (buffer-size)))))))
+
+(define-slime-ert-test slime-net-read-rejects-unsafe-objects ()
+  "Reject strings with text properties and objects Swank never sends."
+  (let ((string "#(\"abc\" 0 3 (display (height (error \"unsafe\"))))"))
+    (dolist (text (list string
+                        (format "(:write-string %s nil nil)" string)
+                        (format "(nil . %s)" string)
+                        (format "#1=(%s . #1#)" string)
+                        "#1=(a . #1#)"
+                        "(#1=a #1#)"
+                        "#(\"abc\" 1 2 (face bold))"
+                        "[1 2]"
+                        "#s(hash-table data (k v))"
+                        "#[0 \"\" [] 0]"
+                        (format "#[0 %S nil 0]"
+                                "(\"\" . [#(\"abc\" 0 3 (face bold))])")))
+      (ert-info ((format "Packet: %s" text))
+        (should-error (slime-test-net-read text)
+                      :type 'invalid-read-syntax)))))
+
+(define-slime-ert-test slime-net-read-allows-plain-objects ()
+  "Allow ordinary messages, including reader syntax inside strings."
+  (dolist (text '("(:write-string \"#(1 2 3) #@ and #[ are text\" nil nil)"
+                  "(:return (:ok (\"a\" 1 2.5 nil t :key)) 3)"))
+    (ert-info ((format "Packet: %s" text))
+      (should (equal (slime-test-net-read text) (read text))))))
+
+
 ;;;; SLIME-loading tests that launch separate Emacsen
 ;;;;
 (cl-defun slime-test-recipe-test-for (&key preflight
@@ -1582,5 +1656,30 @@ Reconnect afterwards."
         (result (slime-eval '(cl-user::test-forbidden-rpc))))
     (slime-check ("Error message (%S) is %S" expected result)
       (equal expected result))))
+(define-slime-ert-test slime-safe-indentation-specs ()
+  (dolist (spec '(4 "defun" ("as" "lisp-indent-do")
+                 (4 "&lambda" "&body")
+                 (("&whole" 4 "&rest" 1) "&body")
+                 "lisp-indent-loop" (4 "lisp-indent-tagbody")
+                 ("&lambda" "&rest" "lisp-indent-function-lambda-hack")))
+    (should (slime-safe-indentation-spec-p
+             (slime-intern-indentation-spec spec))))
+  (dolist (spec '("ignore" (4 "ignore") (("&whole" "ignore" 1))
+                 (lambda (&rest args) (message "called"))))
+    (should-not (slime-safe-indentation-spec-p
+                 (slime-intern-indentation-spec spec)))))
+
+(define-slime-ert-test slime-indentation-update-rejects-unsafe ()
+  (cl-letf (((symbol-function 'slime-update-system-indentation) nil)
+            ((symbol-plist 'slime-test-indent) nil))
+    (let ((slime-enable-evaluate-in-emacs nil))
+      (slime-handle-indentation-update '(("slime-test-indent" "ignore" nil)))
+      (should-not (get 'slime-test-indent 'common-lisp-indent-function))
+      (slime-handle-indentation-update '(("slime-test-indent" 4 nil)))
+      (should (eql (get 'slime-test-indent 'common-lisp-indent-function) 4))
+      (slime-handle-indentation-update
+       '(("slime-test-indent" "lisp-indent-loop" nil)))
+      (should (eq (get 'slime-test-indent 'common-lisp-indent-function)
+                  'lisp-indent-loop)))))
 
 (provide 'slime-tests)

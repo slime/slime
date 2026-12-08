@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 (eval-and-compile
   (require 'slime))
 
@@ -8,7 +9,8 @@
   (:slime-dependencies slime-repl)
   (:swank-dependencies swank-media)
   (:on-load
-   (add-hook 'slime-event-hooks 'slime-dispatch-media-event)))
+   (add-hook 'slime-event-hooks 'slime-dispatch-media-event)
+   (add-hook 'slime-inspector-ispec-functions 'slime-media-inspector-ispec)))
 
 (defun slime-media-decode-image (image)
   (mapcar (lambda (image)
@@ -16,6 +18,15 @@
 		(plist-put image :data (base64-decode-string (plist-get image :data)))
 	      image))
 	  image))
+
+(defun slime-media-inspector-ispec (ispec)
+  "Display :image ISPEC in inspector."
+  (slime-dcase ispec
+    ((:image image string)
+     (insert-image (or (find-image (slime-media-decode-image image))
+                       (create-image image))
+                   string))
+    (t nil)))
 
 (defun slime-dispatch-media-event (event)
   (slime-dcase event
@@ -25,6 +36,7 @@
        (slime-media-insert-image img string))
      t)
     ((:popup-buffer bufname string mode)
+     (slime-check-eval-in-emacs-enabled)
      (slime-with-popup-buffer (bufname :connection t :package t)
        (when mode (funcall mode))
        (princ string)
@@ -32,7 +44,7 @@
      t)
     (t nil)))
 
-(defun slime-media-insert-image (image string &optional bol)
+(defun slime-media-insert-image (image string &optional _bol)
   (with-current-buffer (slime-output-buffer)
     (let ((marker (slime-repl-output-target-marker :repl-result)))
       (goto-char marker)

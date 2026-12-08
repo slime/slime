@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 (require 'slime)
 (require 'cl-lib)
 
@@ -6,7 +7,11 @@
   (:authors "Tobias C. Rittweiler <tcr@freebits.de>")
   (:license "GPL")
   (:slime-dependencies slime-references)
-  (:swank-dependencies swank-sbcl-exts))
+  (:swank-dependencies swank-sbcl-exts)
+  (:on-load
+   (add-hook 'slime-edit-definition-hooks 'slime-edit-inst))
+  (:on-unload
+   (remove-hook 'slime-edit-definition-hooks 'slime-edit-inst)))
 
 (defun slime-sbcl-bug-at-point ()
   (save-excursion
@@ -40,9 +45,27 @@ symbol at point, or if QUERY is non-nil."
       (lisp-indent-259 '((&whole 4) &body)
                        path state indent-point sexp-column normal-indent)))
 
-(put 'define-vop 'common-lisp-indent-function
-     'slime-indent-define-vop)
+(defun slime-edit-inst (name &optional where)
+  (when (ignore-errors
+         (save-excursion
+          (backward-up-list 1)
+          (down-list 1)
+          (and (looking-at "inst ")
+               (progn (forward-sexp 2)
+                      (backward-sexp)
+                      (looking-at name)))))
+    (let ((location (slime-eval `(swank:inst-location ,name))))
+      (unless (eq (car location) :error)
+        (slime-edit-definition-cont
+         (and location (list (make-slime-xref :dspec `(,name)
+                                              :location location)))
+         name
+         where)))))
+
+(put 'define-vop 'common-lisp-indent-function 'slime-indent-define-vop)
+(put 'define-allocator 'common-lisp-indent-function 'slime-indent-define-vop)
 (put 'if-vop-existsp 'common-lisp-indent-function '(4 2 2))
 (put 'combination-case 'common-lisp-indent-function '(4 &rest (&whole 2 &rest 1)))
+(put 'cmatch 'common-lisp-indent-function '(4 &rest (&whole 2 &rest 1)))
 
 (provide 'slime-sbcl-exts)
