@@ -2782,7 +2782,9 @@ ASK asks the user."
             (if secs (format "  [%.2f secs]" secs))
             (when return-type
               " => ")
-            return-type)))
+            (when return-type
+              "%s"))
+           return-type))
 
 (defun slime-highlight-notes (notes)
   "Highlight compiler notes, warnings, and errors in the buffer."

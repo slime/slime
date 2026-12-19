@@ -93,9 +93,9 @@ Examples:
           (slime-beginning-of-string)
           (forward-sexp))
         (save-restriction
-          ;; Don't parse more than 20000 characters before point, so we don't spend
+          ;; Don't parse more than 64000 characters before point, so we don't spend
           ;; too much time.
-          (narrow-to-region (max (point-min) (- (point) 20000)) (point-max))
+          (narrow-to-region (max (point-min) (- (point) 64000)) (point-max))
           (narrow-to-region (save-excursion (beginning-of-defun) (point))
                             (min (1+ (point)) (point-max)))
           (while (or (not max-levels)
