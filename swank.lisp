@@ -739,19 +739,20 @@ first."
                    *main-thread-used* nil))
            (serve-requests (setf connection (make-connection socket client style))))
       (unless dont-close
-        (%stop-server :socket socket)
-        (when (and connection
-                   (eq style :spawn))
-          (with-connection (connection)
-            (loop
-             (dcase (wait-for-event `(:run-on-main-thread _))
-               ((:run-on-main-thread function)
-                (setf *main-thread-used* (current-thread))
-                (catch 'exit-to-main-thread
-                  (funcall function))
-                (setf *main-thread-used* nil)
-                (unless *main-thread*
-                  (return)))))))))))
+        (%stop-server :socket socket)))
+    (when (and (not dont-close)
+               connection
+               (eq style :spawn))
+      (with-connection (connection)
+        (loop
+         (dcase (wait-for-event `(:run-on-main-thread _))
+           ((:run-on-main-thread function)
+            (setf *main-thread-used* (current-thread))
+            (catch 'exit-to-main-thread
+              (funcall function))
+            (setf *main-thread-used* nil)
+            (unless *main-thread*
+              (return)))))))))
 
 (defun authenticate-client (stream)
   (let ((secret (slime-secret)))
