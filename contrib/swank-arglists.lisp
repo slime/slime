@@ -46,10 +46,11 @@ Otherwise NIL is returned."
 
 (defun valid-operator-symbol-p (symbol)
   "Is SYMBOL the name of a function, a macro, or a special-operator?"
-  (or (fboundp symbol)
-      (macro-function symbol)
-      (special-operator-p symbol)
-      (member symbol '(declare declaim))))
+  (and (symbolp symbol)
+       (or (fboundp symbol)
+           (macro-function symbol)
+           (special-operator-p symbol)
+           (member symbol '(declare declaim)))))
 
 (defun function-exists-p (form)
   (and (valid-function-name-p form)
@@ -960,8 +961,8 @@ If the arglist is not available, return :NOT-AVAILABLE."))
       (let ((function-name (cadr function-name-form)))
         (when (valid-operator-symbol-p function-name)
           (let ((function-arglist
-                 (compute-enriched-decoded-arglist function-name
-                                                   (cdr argument-forms))))
+                  (compute-enriched-decoded-arglist function-name
+                                                    (cdr argument-forms))))
             (return-from compute-enriched-decoded-arglist
               (values
                (make-arglist :required-args
