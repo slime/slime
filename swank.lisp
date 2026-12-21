@@ -3058,53 +3058,53 @@ If non-nil, called with two arguments SPEC and TRACED-P." )
 (defvar *find-definitions-left-trim* "#:<")
 
 (defun find-definitions-find-symbol-or-package (name)
-  (flet ((do-find (name)
-           (multiple-value-bind (symbol found name)
-               (with-buffer-syntax ()
-                 (parse-symbol name))
-             (cond (found
-                    (return-from find-definitions-find-symbol-or-package
-                      (values symbol found)))
-                   ;; Packages are not named by symbols, so
-                   ;; not-interned symbols can refer to packages
-                   ((find-package name)
-                    (return-from find-definitions-find-symbol-or-package
-                      (values (make-symbol name) t)))))))
-    (do-find name)
-    (do-find (string-right-trim *find-definitions-right-trim* name))
-    (do-find (string-left-trim *find-definitions-left-trim* name))
-    (do-find (string-left-trim *find-definitions-left-trim*
-                               (string-right-trim
-                                *find-definitions-right-trim* name)))
-    ;; Not exactly robust
-    (when (and (eql (search "(setf " name :test #'char-equal) 0)
-               (char= (char name (1- (length name))) #\)))
-      (multiple-value-bind (symbol found)
-          (with-buffer-syntax ()
+  (with-buffer-syntax ()
+    (flet ((do-find (name)
+             (multiple-value-bind (symbol found name)
+                 (parse-symbol name)
+               (cond (found
+                      (return-from find-definitions-find-symbol-or-package
+                        (values symbol found)))
+                     ;; Packages are not named by symbols, so
+                     ;; not-interned symbols can refer to packages
+                     ((find-package name)
+                      (return-from find-definitions-find-symbol-or-package
+                        (values (make-symbol name) t)))))))
+      (do-find name)
+      (do-find (string-right-trim *find-definitions-right-trim* name))
+      (do-find (string-left-trim *find-definitions-left-trim* name))
+      (do-find (string-left-trim *find-definitions-left-trim*
+                                 (string-right-trim
+                                  *find-definitions-right-trim* name)))
+      ;; Not exactly robust
+      (when (and (eql (search "(setf " name :test #'char-equal) 0)
+                 (char= (char name (1- (length name))) #\)))
+        (multiple-value-bind (symbol found)
             (parse-symbol (subseq name (length "(setf ")
-                                  (1- (length name)))))
-        (when found
-          (values `(setf ,symbol) t))))))
+                                  (1- (length name))))
+          (when found
+            (values `(setf ,symbol) t)))))))
 
 (defslimefun find-definitions-for-emacs (name)
   "Return a list ((DSPEC LOCATION) ...) of definitions for NAME.
 DSPEC is a string and LOCATION a source location. NAME is a string."
-  (multiple-value-bind (symbol found)
-      (find-definitions-find-symbol-or-package name)
-    (when found
-      (mapcar #'xref>elisp
-              (stable-sort (sort (remove-duplicates (find-definitions symbol) :test #'equal)
-                                 #'string-lessp
-                                 :key
-                                 (lambda (def)
-                                   (or (second (assoc :file (cdr (assoc :location (cdr def)))))
-                                       "z")))
-                           #'>
-                           :key
-                           (lambda (def)
-                             (if (assoc :error (cdr def))
-                                 0
-                                 1)))))))
+  (with-buffer-syntax ()
+    (multiple-value-bind (symbol found)
+        (find-definitions-find-symbol-or-package name)
+      (when found
+        (mapcar #'xref>elisp
+                (stable-sort (sort (remove-duplicates (find-definitions symbol) :test #'equal)
+                                   #'string-lessp
+                                   :key
+                                   (lambda (def)
+                                     (or (second (assoc :file (cdr (assoc :location (cdr def)))))
+                                         "z")))
+                             #'>
+                             :key
+                             (lambda (def)
+                               (if (assoc :error (cdr def))
+                                   0
+                                   1))))))))
 
 ;;; Generic function so contribs can extend it.
 (defgeneric xref-doit (type thing)
