@@ -53,11 +53,12 @@
   #+clasp '(metering (swank clasp) (swank gray))
   #+mkcl '((swank mkcl) (swank gray))
   #+mezzano '((swank mezzano) (swank gray))
+  #+miser '((swank miser) (swank gray))
   #+dotcl '((swank dotcl) (swank gray))
   )
 
 (defparameter *implementation-features*
-  '(:allegro :lispworks :sbcl :clozure :cmu :clisp :ccl :corman :cormanlisp
+  '(:allegro :lispworks :sbcl :clozure :cmu :clisp :ccl :corman :cormanlisp :miser
     :armedbear :gcl :ecl :scl :mkcl :clasp :mezzano :dotcl))
 
 (defparameter *os-features*
@@ -111,6 +112,8 @@
   #+armedbear (lisp-implementation-version)
   #+ecl (ecl-version-string)
   #+clasp (clasp-version-string)
+  #+miser (format nil "~A_abi-~X"
+                  (lisp-implementation-version) (miser-ext:abi-fingerprint))
   #+mezzano (let ((s (lisp-implementation-version)))
               (subseq s 0 (position #\space s)))
   #+dotcl (lisp-implementation-version))
