@@ -3714,7 +3714,7 @@ more than one space."
                  (let ((slime-completion-at-point-functions*
                          (cl-remove-if-not #'fboundp slime-completion-at-point-functions)))
                    (run-hook-with-args-until-success
-                    'slime-completion-at-point-functions))))))
+                    'slime-completion-at-point-functions*))))))
     (if (and fun
              (symbolp fun)
              (or slime-fuzzy-default-completion-ui
