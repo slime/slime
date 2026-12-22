@@ -739,19 +739,20 @@ first."
                    *main-thread-used* nil))
            (serve-requests (setf connection (make-connection socket client style))))
       (unless dont-close
-        (%stop-server :socket socket)
-        (when (and connection
-                   (eq style :spawn))
-          (with-connection (connection)
-            (loop
-             (dcase (wait-for-event `(:run-on-main-thread _))
-               ((:run-on-main-thread function)
-                (setf *main-thread-used* (current-thread))
-                (catch 'exit-to-main-thread
-                  (funcall function))
-                (setf *main-thread-used* nil)
-                (unless *main-thread*
-                  (return)))))))))))
+        (%stop-server :socket socket)))
+    (when (and (not dont-close)
+               connection
+               (eq style :spawn))
+      (with-connection (connection)
+        (loop
+         (dcase (wait-for-event `(:run-on-main-thread _))
+           ((:run-on-main-thread function)
+            (setf *main-thread-used* (current-thread))
+            (catch 'exit-to-main-thread
+              (funcall function))
+            (setf *main-thread-used* nil)
+            (unless *main-thread*
+              (return)))))))))
 
 (defun authenticate-client (stream)
   (let ((secret (slime-secret)))
@@ -1381,6 +1382,11 @@ converted to lower case."
     (number (let ((*print-base* 10))
               (princ-to-string form)))))
 
+(define-condition rpc-forbidden-error (error)
+  ((fn-name :initarg :fn-name :reader rpc-forbidden-fn-name))
+  (:report (lambda (c s) (format s "ED-RPC forbidden for ~a" (rpc-forbidden-fn-name c))))
+  (:documentation "Specialized error for forbidden or missing rpc endpoints."))
+
 (defun wait-for-emacs-return (tag)
   (let ((event (caddr (wait-for-event `(:emacs-return ,tag result)))))
     (dcase event
@@ -1389,7 +1395,7 @@ converted to lower case."
       ((:error kind . data) (error "~a: ~{~a~}" kind data))
       ((:abort) (abort))
       ;; only in reply to :ed-rpc{-no-wait} events.
-      ((:ed-rpc-forbidden fn) (error "ED-RPC forbidden for ~a" fn)))))
+      ((:ed-rpc-forbidden fn) (error 'rpc-forbidden-error :fn-name fn)))))
 
 (defun eval-in-emacs (form &optional nowait)
   "Eval FORM in Emacs.
@@ -1410,7 +1416,10 @@ converted to lower case."
 
 (defun ed-rpc (fn &rest args)
   "Invoke FN in Emacs (or some lesser editor). FN should be defined in
-Emacs Lisp via `defslimefun' or otherwise marked as RPCallable."
+Emacs Lisp via `defslimefun' or otherwise marked as RPCallable.
+
+If the function is not marked as RPCallable, or is undefined, an
+rpc-forbidden-error will be thrown."
   (let ((tag (make-tag)))
     (send-to-emacs `(:ed-rpc ,(current-thread-id) ,tag
                              ,(symbol-name-for-emacs fn)
@@ -3049,53 +3058,53 @@ If non-nil, called with two arguments SPEC and TRACED-P." )
 (defvar *find-definitions-left-trim* "#:<")
 
 (defun find-definitions-find-symbol-or-package (name)
-  (flet ((do-find (name)
-           (multiple-value-bind (symbol found name)
-               (with-buffer-syntax ()
-                 (parse-symbol name))
-             (cond (found
-                    (return-from find-definitions-find-symbol-or-package
-                      (values symbol found)))
-                   ;; Packages are not named by symbols, so
-                   ;; not-interned symbols can refer to packages
-                   ((find-package name)
-                    (return-from find-definitions-find-symbol-or-package
-                      (values (make-symbol name) t)))))))
-    (do-find name)
-    (do-find (string-right-trim *find-definitions-right-trim* name))
-    (do-find (string-left-trim *find-definitions-left-trim* name))
-    (do-find (string-left-trim *find-definitions-left-trim*
-                               (string-right-trim
-                                *find-definitions-right-trim* name)))
-    ;; Not exactly robust
-    (when (and (eql (search "(setf " name :test #'char-equal) 0)
-               (char= (char name (1- (length name))) #\)))
-      (multiple-value-bind (symbol found)
-          (with-buffer-syntax ()
+  (with-buffer-syntax ()
+    (flet ((do-find (name)
+             (multiple-value-bind (symbol found name)
+                 (parse-symbol name)
+               (cond (found
+                      (return-from find-definitions-find-symbol-or-package
+                        (values symbol found)))
+                     ;; Packages are not named by symbols, so
+                     ;; not-interned symbols can refer to packages
+                     ((find-package name)
+                      (return-from find-definitions-find-symbol-or-package
+                        (values (make-symbol name) t)))))))
+      (do-find name)
+      (do-find (string-right-trim *find-definitions-right-trim* name))
+      (do-find (string-left-trim *find-definitions-left-trim* name))
+      (do-find (string-left-trim *find-definitions-left-trim*
+                                 (string-right-trim
+                                  *find-definitions-right-trim* name)))
+      ;; Not exactly robust
+      (when (and (eql (search "(setf " name :test #'char-equal) 0)
+                 (char= (char name (1- (length name))) #\)))
+        (multiple-value-bind (symbol found)
             (parse-symbol (subseq name (length "(setf ")
-                                  (1- (length name)))))
-        (when found
-          (values `(setf ,symbol) t))))))
+                                  (1- (length name))))
+          (when found
+            (values `(setf ,symbol) t)))))))
 
 (defslimefun find-definitions-for-emacs (name)
   "Return a list ((DSPEC LOCATION) ...) of definitions for NAME.
 DSPEC is a string and LOCATION a source location. NAME is a string."
-  (multiple-value-bind (symbol found)
-      (find-definitions-find-symbol-or-package name)
-    (when found
-      (mapcar #'xref>elisp
-              (stable-sort (sort (remove-duplicates (find-definitions symbol) :test #'equal)
-                                 #'string-lessp
-                                 :key
-                                 (lambda (def)
-                                   (or (second (assoc :file (cdr (assoc :location (cdr def)))))
-                                       "z")))
-                           #'>
-                           :key
-                           (lambda (def)
-                             (if (assoc :error (cdr def))
-                                 0
-                                 1)))))))
+  (with-buffer-syntax ()
+    (multiple-value-bind (symbol found)
+        (find-definitions-find-symbol-or-package name)
+      (when found
+        (mapcar #'xref>elisp
+                (stable-sort (sort (remove-duplicates (find-definitions symbol) :test #'equal)
+                                   #'string-lessp
+                                   :key
+                                   (lambda (def)
+                                     (or (second (assoc :file (cdr (assoc :location (cdr def)))))
+                                         "z")))
+                             #'>
+                             :key
+                             (lambda (def)
+                               (if (assoc :error (cdr def))
+                                   0
+                                   1))))))))
 
 ;;; Generic function so contribs can extend it.
 (defgeneric xref-doit (type thing)
