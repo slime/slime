@@ -765,9 +765,9 @@ Confirm that SUBFORM is correctly located."
     (program subform)
     "Compile PROGRAM containing errors.
 Confirm that SUBFORM is correctly located."
-    '(("(defun foo ()
-          #+#.'(:and) (/ 1 0))"
-       (/ 1 0)))
+    '(("(defun cl-user::foo ()
+          #+#.'(:and) (cl-user::bar))"
+       (cl-user::bar)))
   (slime-test--compile-defun program subform))
 
 (def-slime-test (compile-defun-with-backquote
@@ -1112,6 +1112,28 @@ the buffer's undo-list."
         (string2 (replace-regexp-in-string " *\n *" " " string2)))
     (equal string1 string2)))
 
+(defun slime-test--compile-macros (symbols &optional clear)
+  "Compile one macro definition per symbol in SYMBOLS, advancing point.
+Wait for their indentation rules to be installed, or removed if CLEAR."
+  ;; With :spawn the indentation thread can send its updates after the
+  ;; RPC reply.  Listen before compilation, including for automatic updates.
+  (let ((start (point))
+        (hook (lambda (symbol indent packages)
+                (when (and (memq symbol symbols) (member "SWANK" packages)
+                           (eq (null indent) clear))
+                  (setq symbols (remq symbol symbols))))))
+    (forward-sexp (length symbols))
+    (add-hook 'slime-indentation-update-hooks hook)
+    (unwind-protect
+        (save-excursion
+          (slime-compile-region start (point))
+          (slime-sync-to-top-level 3)
+          (slime-update-indentation)
+          (slime-sync-to-top-level 3)
+          (slime-wait-condition "indentation update"
+                                (lambda () (null symbols)) 10))
+      (remove-hook 'slime-indentation-update-hooks hook))))
+
 (def-slime-test indentation (buffer-content point-markers)
         "Check indentation update to work correctly."
     '(("
@@ -1138,10 +1160,10 @@ the buffer's undo-list."
     (lisp-mode)
     (slime-lisp-mode-hook)
     (insert buffer-content)
-    (slime-compile-region (point-min) (point-max))
-    (slime-sync-to-top-level 3)
-    (slime-update-indentation)
-    (slime-sync-to-top-level 3)
+    (save-excursion
+      (goto-char (point-min))
+      (forward-sexp) ; in-package
+      (slime-test--compile-macros '(with-lolipop lolipop)))
     (dolist (marker point-markers)
       (search-backward marker)
       (beginning-of-defun)
@@ -1151,29 +1173,32 @@ the buffer's undo-list."
                        (substring-no-properties (buffer-string)))))
 
 (def-slime-test indentation.2 (buffer-content point-markers)
-        "Check indentation update to work correctly."
+    "Check that a full refresh removes a stale &body rule."
     '(("
-\(in-package :swank)
+\(in-package :cl-user)
 
-\(defmacro lolipop (&body body)
+\(defmacro swank::lolipop (&body body)
   `(progn ,@body))
 
-\(defmacro lolipop (&rest body)
+\(defmacro swank::lolipop (&rest body)
   `(progn ,@body))
 
-\(lolipop 1
-         2
-         23)
+\(swank::lolipop 1
+                2
+                23)
 "
        ("23")))
   (with-temp-buffer
     (lisp-mode)
     (slime-lisp-mode-hook)
     (insert buffer-content)
-    (slime-compile-region (point-min) (point-max))
-    (slime-sync-to-top-level 3)
-    (slime-update-indentation)
-    (slime-sync-to-top-level 3)
+    ;; Install the first rule before redefining the macro.  Automatic
+    ;; updates scan CL-USER, so only a full refresh can remove SWANK's rule.
+    (save-excursion
+      (goto-char (point-min))
+      (forward-sexp) ; in-package
+      (slime-test--compile-macros '(lolipop))
+      (slime-test--compile-macros '(lolipop) t))
     (dolist (marker point-markers)
       (search-backward marker)
       (beginning-of-defun)
