@@ -765,9 +765,9 @@ Confirm that SUBFORM is correctly located."
     (program subform)
     "Compile PROGRAM containing errors.
 Confirm that SUBFORM is correctly located."
-    '(("(defun foo ()
-          #+#.'(:and) (/ 1 0))"
-       (/ 1 0)))
+    '(("(defun cl-user::foo ()
+          #+#.'(:and) (cl-user::bar))"
+       (cl-user::bar)))
   (slime-test--compile-defun program subform))
 
 (def-slime-test (compile-defun-with-backquote
