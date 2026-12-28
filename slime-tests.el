@@ -850,6 +850,102 @@ Confirm that SUBFORM is correctly located."
           (remove-hook 'slime-compilation-finished-hook hook)
           (ignore-errors (delete-file filename)))))))
 
+(def-slime-test file-position-to-buffer-position (coding-system)
+    "Byte positions in a file should be mapped to buffer positions."
+    '((latin-1-unix) (latin-1-dos) (utf-8-unix) (utf-8-dos)
+      (euc-jp-unix) (euc-jp-dos))
+  (with-temp-buffer
+    (setq buffer-file-coding-system coding-system)
+    (insert (if (memq coding-system '(latin-1-unix latin-1-dos))
+                "\u00e9\u00e9\n\n(a \u00e9)\n\n\n\n\n(b)\n"
+              "\u3042\u3044\n\n(a \u3046)\n\n\n\n\n(b)\n"))
+    (cl-loop for pos from (point-min) to (point-max)
+             for bytes = (length (encode-coding-string
+                                  (buffer-substring (point-min) pos)
+                                  coding-system))
+             do (slime-goto-location-position `(:position ,(1+ bytes)))
+             (slime-test-expect "Position is exact" pos (point)))
+    ;; The file may have changed since it was compiled.
+    (slime-goto-location-position '(:position 1000))
+    (slime-test-expect "Clamped to the end" (point-max) (point))))
+
+(def-slime-test source-coding-system (coding-system)
+    "Compile and find definitions in files with a coding: cookie."
+    '((latin-1) (latin-1-unix) (latin-1-dos)
+      (iso-latin-1) (iso-latin-1-unix) (iso-latin-1-dos)
+      (iso-8859-1) (iso-8859-1-unix) (iso-8859-1-dos)
+      (utf-8) (utf-8-unix) (utf-8-dos))
+  (unless (equal (slime-lisp-implementation-name) "sbcl")
+    (slime-skip-test "coding system names are only complete on SBCL"))
+  (dolist (cookie '(:first-line :local-variables))
+    (let* ((file (make-temp-file "slime-coding" nil ".lisp"))
+           (fasl (concat (file-name-sans-extension file) ".fasl"))
+           (string "caf\u00e9\nau lait")
+           (external-format
+            (slime-eval `(swank/backend:find-external-format
+                          ,(symbol-name coding-system))))
+           ;; SBCL < 2.3.11 can't convert CRLFs. The CRs end up in strings
+           ;; there and tilde newline isn't recognized.
+           (keeps-cr (and external-format
+                          (symbolp external-format)
+                          (eq (coding-system-eol-type coding-system) 1)))
+           (buffer nil))
+      (unwind-protect
+          (progn
+            (with-temp-buffer
+              (when (eq cookie :first-line)
+                (insert (format ";; -*- coding: %s -*-\n" coding-system)))
+              (insert "(in-package :cl-user)\n\n"
+                      "(defun coding-test-tilde () (format nil \""
+                      (if keeps-cr "ab" "a~\n  b") "\"))\n"
+                      "(defun coding-test-string () \"" string "\")\n"
+                      ;; Enough CRs and accents to push the byte position
+                      ;; of the last definition past the end of the buffer.
+                      (make-string 50 ?\n)
+                      ";; " (make-string 50 ?\u00e9) "\n"
+                      "(defun coding-test-last () 1)\n")
+              (when (eq cookie :local-variables)
+                ;; Split up so that Emacs doesn't take it for ours.
+                (insert ";; Local " "Variables:\n"
+                        (format ";; coding: %s\n" coding-system)
+                        ";; End:\n"))
+              (let ((coding-system-for-write coding-system))
+                (write-region nil nil file nil 'quiet)))
+            (slime-check ("%s compiles with %s cookie" coding-system cookie)
+              (slime-compilation-result.successp
+               (slime-eval `(swank:compile-file-for-emacs ,file t))))
+            (slime-eval `(cl:load ,fasl))
+            (slime-test-expect "Characters and newlines are decoded"
+                               (if keeps-cr
+                                   (replace-regexp-in-string "\n" "\r\n" string)
+                                 string)
+                               (slime-eval '(cl-user::coding-test-string)))
+            (slime-test-expect "Tilde newline is recognized"
+                               "ab"
+                               (slime-eval '(cl-user::coding-test-tilde)))
+            ;; Use the position alone, without help from the snippet.
+            (setq buffer (find-file-noselect file))
+            (dolist (name '("coding-test-tilde" "coding-test-last"))
+              (let ((location (cl-second
+                               (car (slime-eval
+                                     `(swank:find-definitions-for-emacs
+                                       ,(concat "cl-user::" name)))))))
+                (with-current-buffer buffer
+                  (slime-goto-location-position
+                   (slime-location.position location))
+                  (slime-check ("%s position of %s is exact"
+                                coding-system name)
+                    (looking-at (concat "(defun " name)))
+                  (unless keeps-cr
+                    (slime-check ("%s snippet of %s matches the buffer"
+                                  coding-system name)
+                      (looking-at (regexp-quote
+                                   (cl-getf (slime-location.hints location)
+                                            :snippet)))))))))
+        (when buffer (kill-buffer buffer))
+        (ignore-errors (delete-file file))
+        (ignore-errors (delete-file fasl))))))
+
 (def-slime-test async-eval-debugging (depth)
   "Test recursive debugging of asynchronous evaluation requests."
   '((1) (2) (3))

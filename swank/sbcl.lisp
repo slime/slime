@@ -315,7 +315,8 @@
 
 (defvar *external-format-to-coding-system*
   '((:iso-8859-1
-     "latin-1" "latin-1-unix" "iso-latin-1-unix"
+     "latin-1" "latin-1-unix"
+     "iso-latin-1" "iso-latin-1-unix"
      "iso-8859-1" "iso-8859-1-unix")
     (:utf-8 "utf-8" "utf-8-unix")
     (:euc-jp "euc-jp" "euc-jp-unix")
@@ -328,9 +329,27 @@
 (defimplementation filename-to-pathname (filename)
   (sb-ext:parse-native-namestring filename *physical-pathname-host*))
 
+(defun crlf-external-format (external-format)
+  "Return the variant of EXTERNAL-FORMAT that converts CRLF newlines.
+Return EXTERNAL-FORMAT itself if this SBCL has no such variant."
+  (let ((crlf `(,external-format :newline :crlf)))
+    (if (equalp (ignore-errors
+                 (sb-ext:string-to-octets (string #\Newline)
+                                          :external-format crlf))
+                #(13 10))
+        crlf
+        external-format)))
+
 (defimplementation find-external-format (coding-system)
-  (car (rassoc-if (lambda (x) (member coding-system x :test #'equal))
-                  *external-format-to-coding-system*)))
+  (let* ((dos (- (length coding-system) (length "-dos")))
+         (dosp (and (plusp dos) (string= "-dos" coding-system :start2 dos)))
+         (name (if dosp (subseq coding-system 0 dos) coding-system))
+         (external-format
+           (car (rassoc-if (lambda (x) (member name x :test #'equal))
+                           *external-format-to-coding-system*))))
+    (if (and dosp external-format)
+        (crlf-external-format external-format)
+        external-format)))
 
 (defimplementation set-default-directory (directory)
   (let ((directory (truename (merge-pathnames directory))))
@@ -883,21 +902,27 @@ QUALITIES is an alist with (quality . value)"
   (with-definition-source (pathname form-path character-offset plist
                            file-write-date) definition-source
     (let* ((namestring (namestring (translate-logical-pathname pathname)))
-           (pos (or (and form-path
-                         (or
-                          #+#.(swank/backend:with-symbol 'definition-source-form-number 'sb-introspect)
-                          (and (sb-introspect:definition-source-form-number definition-source)
-                               (ignore-errors (file-form-number-position definition-source)))
-                          (ignore-errors
-                           (source-file-position namestring file-write-date
-                                                 form-path))))
-                    character-offset
-                    0))
-           (snippet (source-hint-snippet namestring file-write-date pos)))
+           (source-pos
+             (and form-path
+                  (or
+                   #+#.(swank/backend:with-symbol 'definition-source-form-number 'sb-introspect)
+                   (and (sb-introspect:definition-source-form-number definition-source)
+                        (ignore-errors (file-form-number-position definition-source)))
+                   (ignore-errors
+                    (source-file-position namestring file-write-date
+                                          form-path)))))
+           ;; Despite its name, CHARACTER-OFFSET is a FILE-POSITION,
+           ;; i.e. it already counts bytes.
+           (file-pos (if source-pos
+                         (source-byte-position namestring file-write-date
+                                               source-pos)
+                         (or character-offset 0)))
+           (snippet (source-hint-snippet namestring file-write-date
+                                         (or source-pos file-pos))))
       (make-location `(:file ,namestring)
                      ;; /file positions/ in Common Lisp start from
                      ;; 0, buffer positions in Emacs start from 1.
-                     `(:position ,(1+ pos))
+                     `(:position ,(1+ file-pos))
                      `(:snippet ,snippet)))))
 
 (defun definition-source-buffer-and-file-location (definition-source)
@@ -938,6 +963,14 @@ QUALITIES is an alist with (quality . value)"
         (*readtable* *readtable*))
     (with-debootstrapping
       (source-path-string-position form-path source))))
+
+(defun source-byte-position (filename write-date position)
+  "Convert POSITION, an index into FILENAME's source code, to bytes.
+Emacs expects :POSITION to be a byte offset into the file."
+  (length (sb-ext:string-to-octets
+           (get-source-code filename write-date)
+           :end position
+           :external-format (source-file-external-format filename))))
 
 (defun source-hint-snippet (filename write-date position)
   (read-snippet-from-string (get-source-code filename write-date) position))
@@ -1304,7 +1337,8 @@ stack."
         (let* ((pos (stream-source-position code-location s))
                (snippet (read-snippet s pos)))
           (make-location `(:file ,filename)
-                         `(:position ,pos)
+                         `(:position ,(1+ (source-byte-position
+                                           filename code-date pos)))
                          `(:snippet ,snippet)))))))
 
 (defun code-location-debug-source-name (code-location)

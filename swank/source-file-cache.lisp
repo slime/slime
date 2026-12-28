@@ -28,6 +28,7 @@
 		find-external-format)
   (:export
    get-source-code
+   source-file-external-format
    source-cache-get ;FIXME: isn't it odd that both are exported?
 
    *source-snippet-size*
@@ -93,12 +94,16 @@ Return NIL if the right version cannot be found."
   "Is any version of FILENAME in the source cache?"
   (if (gethash (truename filename) *source-file-cache*) t))
 
+(defun source-file-external-format (filename)
+  "Return the external format that READ-FILE uses for FILENAME."
+  (or (guess-external-format filename)
+      (find-external-format "latin-1")
+      :default))
+
 (defun read-file (filename)
   "Return the entire contents of FILENAME as a string."
   (with-open-file (s filename :direction :input
-		     :external-format (or (guess-external-format filename)
-					  (find-external-format "latin-1")
-					  :default))
+		     :external-format (source-file-external-format filename))
     (let* ((string (make-string (file-length s)))
            (length (read-sequence string s)))
       (subseq string 0 length))))

@@ -3377,9 +3377,7 @@ you should check twice before modifying.")
 (defun slime-goto-location-position (position)
   (slime-dcase position
     ((:position pos)
-     (goto-char 1)
-     (let ((pos (byte-to-position pos)))
-       (forward-char (- (1- pos) (slime-eol-conversion-fixup (1- pos))))))
+     (goto-char (slime-file-position-to-buffer-position pos)))
     ((:offset start offset)
      (goto-char start)
      (forward-char offset))
@@ -3410,19 +3408,23 @@ you should check twice before modifying.")
     ((:eof)
      (goto-char (point-max)))))
 
-(defun slime-eol-conversion-fixup (n)
-  ;; Return the number of \r\n eol markers that we need to cross when
-  ;; moving N chars forward.  N is the number of chars but \r\n are
-  ;; counted as 2 separate chars.
-  (cl-case (coding-system-eol-type buffer-file-coding-system)
-    ((1)
-     (save-excursion
-       (cl-do ((pos (+ (point) n))
-               (count 0 (1+ count)))
-           ((>= (point) pos) (1- count))
-         (forward-line)
-         (cl-decf pos))))
-    (t 0)))
+(defun slime-file-position-to-buffer-position (pos)
+  "Convert POS, a 1-based byte position in a file, to a buffer position.
+The file's encoding and EOL format are taken from `buffer-file-coding-system'.
+Return `point-max' if POS is beyond the end of the buffer."
+  ;; `filepos-to-bufferpos' does this too, but it signals errors near the
+  ;; end of buffers with DOS EOLs (as of Emacs 30).
+  (let* ((coding-system (or buffer-file-coding-system 'utf-8-unix))
+         (n (max 0 (1- pos)))
+         ;; Characters take up at least one byte, so N of them suffice.
+         (end (min (point-max) (+ (point-min) n)))
+         (bytes (encode-coding-string
+                 (buffer-substring-no-properties (point-min) end)
+                 coding-system)))
+    (+ (point-min)
+       (length (decode-coding-string
+                (substring bytes 0 (min n (length bytes)))
+                coding-system)))))
 
 (defun slime-search-method-location (name specializers qualifiers)
   ;; Look for a sequence of words (def<something> method name
