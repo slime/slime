@@ -37,10 +37,10 @@
                                (find-file slime-scratch-file)
                              (get-buffer-create (slime-buffer-name :scratch)))
         (rename-buffer (slime-buffer-name :scratch))
-	(lisp-mode)
-	(use-local-map slime-scratch-mode-map)
-	(slime-mode t)
-	(current-buffer))))
+        (lisp-mode)
+        (use-local-map slime-scratch-mode-map)
+        (slime-mode t)
+        (current-buffer))))
 
 (slime-define-keys slime-scratch-mode-map
   ("\C-j" 'slime-eval-print-last-expression))

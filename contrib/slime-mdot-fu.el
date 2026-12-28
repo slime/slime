@@ -25,7 +25,7 @@ in a local function binding near point."
     (when (and binding-name point)
       (slime-edit-definition-cont
        `((,binding-name
-	  ,(make-slime-buffer-location (buffer-name (current-buffer)) point)))
+          ,(make-slime-buffer-location (buffer-name (current-buffer)) point)))
        name
        where))))
 

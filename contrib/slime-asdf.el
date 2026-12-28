@@ -31,7 +31,7 @@
 (defvar slime-system-history nil
   "History list for ASDF system names.")
 
-(defun slime-read-system-name (&optional prompt 
+(defun slime-read-system-name (&optional prompt
                                          default-value
                                          determine-default-accurately)
   "Read a system name from the minibuffer, prompting with PROMPT.
@@ -43,7 +43,7 @@ in the directory of the current buffer."
          (prompt (or prompt "System"))
          (system-names (slime-eval `(swank:list-asdf-systems)))
          (default-value
-           (or default-value 
+           (or default-value
                (if determine-default-accurately
                    (slime-determine-asdf-system (buffer-file-name)
                                                 (slime-current-package))
@@ -110,7 +110,7 @@ See also `slime-highlight-compiler-notes' and
 ;;; Interactive functions
 
 (defun slime-load-system (&optional system)
-  "Compile and load an ASDF system.  
+  "Compile and load an ASDF system.
 
 Default system name is taken from first file matching *.asd in current
 buffer's working directory"
@@ -162,7 +162,7 @@ buffer's working directory"
       (let* ((files (mapcar 'slime-from-lisp-filename
                             (slime-eval `(swank:asdf-system-files ,sys-name))))
              (multi-isearch-next-buffer-function
-              (let* 
+              (let*
                   ((buffers-forward  (mapcar #'find-file-noselect files))
                    (buffers-backward (reverse buffers-forward)))
                 #'(lambda (current-buffer wrap)
@@ -289,8 +289,8 @@ depending on it."
               (slime-oos (slime-read-system-name) 'compile-op)))
   (:one-liner "Compile (but not load) an ASDF system."))
 
-(defslime-repl-shortcut slime-repl-compile/force-system 
-  ("force-compile-system")  
+(defslime-repl-shortcut slime-repl-compile/force-system
+  ("force-compile-system")
   (:handler (lambda ()
               (interactive)
               (slime-oos (slime-read-system-name) 'compile-op :force t)))

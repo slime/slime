@@ -34,8 +34,8 @@ If SKIP-BLANKS-P is true, leading whitespaces &c are skipped.
 
 (defun slime-beginning-of-string ()
   (let* ((parser-state (slime-current-parser-state))
-	 (inside-string-p  (nth 3 parser-state))
-	 (string-start-pos (nth 8 parser-state)))
+         (inside-string-p  (nth 3 parser-state))
+         (string-start-pos (nth 8 parser-state)))
     (if inside-string-p
         (goto-char string-start-pos)
       (error "We're not within a string"))))
@@ -142,9 +142,9 @@ Examples:
 (defun slime-lookup-binding-op (op &optional binding-type)
   (cl-labels ((lookup-in (list) (cl-assoc op list :test 'cl-equalp :key 'symbol-name)))
     (cond ((eq binding-type :variable) (lookup-in slime-variable-binding-ops-alist))
-	  ((eq binding-type :function) (lookup-in slime-function-binding-ops-alist))
-	  (t (or (lookup-in slime-variable-binding-ops-alist)
-		 (lookup-in slime-function-binding-ops-alist))))))
+          ((eq binding-type :function) (lookup-in slime-function-binding-ops-alist))
+          (t (or (lookup-in slime-variable-binding-ops-alist)
+                 (lookup-in slime-function-binding-ops-alist))))))
 
 (defun slime-binding-op-p (op &optional binding-type)
   (and (slime-lookup-binding-op op binding-type) t))

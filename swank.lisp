@@ -388,11 +388,11 @@ The list of patterns is searched for a HEAD `eq' to the car of
 VALUE. If one is found, the BODY is executed with ARGS bound to the
 corresponding values in the CDR of VALUE."
   (let ((operator (gensym "op-"))
-	(operands (gensym "rand-"))
-	(tmp (gensym "tmp-")))
+        (operands (gensym "rand-"))
+        (tmp (gensym "tmp-")))
     `(let* ((,tmp ,value)
-	    (,operator (car ,tmp))
-	    (,operands (cdr ,tmp)))
+            (,operator (car ,tmp))
+            (,operands (cdr ,tmp)))
        (case ,operator
          ,@(loop for (pattern . body) in patterns collect
                  (if (eq pattern t)
@@ -1114,10 +1114,10 @@ event was found."
 ;;; FIXME: Make this use SWANK-MATCH.
 (defun event-match-p (event pattern)
   (cond ((or (keywordp pattern) (numberp pattern) (stringp pattern)
-	     (member pattern '(nil t)))
-	 (equal event pattern))
-	((symbolp pattern) t)
-	((consp pattern)
+             (member pattern '(nil t)))
+         (equal event pattern))
+        ((symbolp pattern) t)
+        ((consp pattern)
          (case (car pattern)
            ((or) (some (lambda (p) (event-match-p event p)) (cdr pattern)))
            (t (and (consp event)
@@ -1618,9 +1618,9 @@ considered to represent a symbol internal to some current package.)"
   (untokenize-symbol \"quux\" t \"foo\")   ==> \"quux::foo\"
   (untokenize-symbol nil nil \"foo\")    ==> \"foo\"
 "
-  (cond ((not package-name) 	symbol-name)
-        (internal-p 		(cat package-name "::" symbol-name))
-        (t 			(cat package-name ":" symbol-name))))
+  (cond ((not package-name)     symbol-name)
+        (internal-p             (cat package-name "::" symbol-name))
+        (t                      (cat package-name ":" symbol-name))))
 
 (defun find-symbol-with-status (symbol-name status
                                 &optional (package *package*))
@@ -2706,11 +2706,11 @@ the filename of the module (or nil if the file doesn't exist).")
 (defun all-completions (prefix package)
   (multiple-value-bind (name pname intern) (tokenize-symbol prefix)
     (let* ((extern (and pname (not intern)))
-	   (pkg (cond ((equal pname "") keyword-package)
+           (pkg (cond ((equal pname "") keyword-package)
                       ((not pname) (guess-buffer-package package))
                       (t (guess-package pname))))
-	   (test (lambda (sym) (prefix-match-p name (symbol-name sym))))
-	   (syms (and pkg (matching-symbols pkg extern test)))
+           (test (lambda (sym) (prefix-match-p name (symbol-name sym))))
+           (syms (and pkg (matching-symbols pkg extern test)))
            (strings (loop for sym in syms
                           for str = (unparse-symbol sym)
                           when (prefix-match-p name str) ; remove |Foo|
@@ -2719,14 +2719,14 @@ the filename of the module (or nil if the file doesn't exist).")
 
 (defun matching-symbols (package external test)
   (let ((test (if external
-		  (lambda (s)
-		    (and (symbol-external-p s package)
-			 (funcall test s)))
-		  test))
-	(result '()))
+                  (lambda (s)
+                    (and (symbol-external-p s package)
+                         (funcall test s)))
+                  test))
+        (result '()))
     (do-symbols (s package)
       (when (funcall test s)
-	(push s result)))
+        (push s result)))
     (remove-duplicates result)))
 
 (defun unparse-symbol (symbol)
@@ -2796,7 +2796,7 @@ Returns a list of completions with package qualifiers if needed."
   (ignore-errors
     (let ((args (arglist (parse-symbol name (guess-buffer-package package)))))
       (cond ((eq args :not-available) nil)
-	    (t (princ-to-string (cons name args)))))))
+            (t (princ-to-string (cons name args)))))))
 
 
 ;;;; Documentation
@@ -3004,11 +3004,11 @@ If non-nil, called with two arguments SPEC and TRACED-P." )
 (defslimefun toggle-profile-fdefinition (fname-string)
   (let ((fname (from-string fname-string)))
     (cond ((profiledp fname)
-	   (unprofile fname)
-	   (format nil "~S is now unprofiled." fname))
-	  (t
+           (unprofile fname)
+           (format nil "~S is now unprofiled." fname))
+          (t
            (profile fname)
-	   (format nil "~S is now profiled." fname)))))
+           (format nil "~S is now profiled." fname)))))
 
 (defslimefun profile-by-substring (substring package)
   (let ((count 0))

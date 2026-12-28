@@ -75,11 +75,11 @@
 characer syntax of `syntax'. If `unescaped' is true, it's ensured
 that the character is not escaped."
   (let ((char        (funcall get-char-fn (point)))
-	(char-before (funcall get-char-fn (1- (point)))))
+        (char-before (funcall get-char-fn (1- (point)))))
     (if (and char (eq (char-syntax char) (aref syntax 0)))
-	(if unescaped
-	    (or (null char-before)
-		(not (eq (char-syntax char-before) ?\\)))
+        (if unescaped
+            (or (null char-before)
+                (not (eq (char-syntax char-before) ?\\)))
           t)
       nil)))
 
@@ -238,7 +238,7 @@ The pattern can have the form:
  pattern ::= ()    ;matches always
            | (*)   ;matches inside a list
            | (<symbol> <pattern>)   ;matches if the first element in
-				    ; the current list is <symbol> and
+                                    ; the current list is <symbol> and
                                     ; if <pattern> matches.
            | ((<pattern>))          ;matches if we are in a nested list."
   (save-excursion
@@ -303,20 +303,20 @@ Point is placed before the first expression in the list."
 
 (defun slime-arglist-specializers (arglist)
   (cond ((or (null arglist)
-	     (cl-member (cl-first arglist) '(&optional &key &rest &aux) 
+             (cl-member (cl-first arglist) '(&optional &key &rest &aux)
                         :test #'slime-symbols-match-p))
-	 (list))
-	((consp (cl-first arglist))
-	 (cons (cl-second (cl-first arglist))
-	       (slime-arglist-specializers (cl-rest arglist))))
-	(t
-	 (cons 't
-	       (slime-arglist-specializers (cl-rest arglist))))))
+         (list))
+        ((consp (cl-first arglist))
+         (cons (cl-second (cl-first arglist))
+               (slime-arglist-specializers (cl-rest arglist))))
+        (t
+         (cons 't
+               (slime-arglist-specializers (cl-rest arglist))))))
 
 (defun slime-definition-at-point (&optional only-functional)
   "Return object corresponding to the definition at point."
   (let* ((functional '(:defun :defgeneric :defmethod :defmacro :define-compiler-macro :def))
-         (all '(:defun :defgeneric :defmacro :define-modify-macro :define-compiler-macro 
+         (all '(:defun :defgeneric :defmacro :define-modify-macro :define-compiler-macro
                 :defmethod :defparameter :defvar :defconstant :defclass :defstruct :defpackage
                 :def))
          (toplevel (slime-parse-toplevel-form (if only-functional

@@ -919,7 +919,7 @@ SPECIAL-OPERATOR groups."
 (defmethod emacs-inspect ((i integer))
   (append
    `(,(format nil "Value: ~D = #x~8,'0X = #o~O = #b~,,' ,8:B~@[ = ~E~]"
-	      i i i i (ignore-errors (coerce i 'float)))
+              i i i i (ignore-errors (coerce i 'float)))
      (:newline))
    (when (< -1 i char-code-limit)
      (label-value-line "Code-char" (code-char i)))
@@ -947,14 +947,14 @@ SPECIAL-OPERATOR groups."
     ((not (float-infinity-p f))
      (multiple-value-bind (significand exponent sign) (decode-float f)
        (append
-	`("Scientific: " ,(format nil "~E" f) (:newline)
-			 "Decoded: "
-			 (:value ,sign) " * "
-			 (:value ,significand) " * "
-			 (:value ,(float-radix f)) "^"
-			 (:value ,exponent) (:newline))
-	(label-value-line "Digits" (float-digits f))
-	(label-value-line "Precision" (float-precision f)))))
+        `("Scientific: " ,(format nil "~E" f) (:newline)
+                         "Decoded: "
+                         (:value ,sign) " * "
+                         (:value ,significand) " * "
+                         (:value ,(float-radix f)) "^"
+                         (:value ,exponent) (:newline))
+        (label-value-line "Digits" (float-digits f))
+        (label-value-line "Precision" (float-precision f)))))
     ((> f 0)
      (list "Positive infinity."))
     ((< f 0)

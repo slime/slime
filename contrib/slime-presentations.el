@@ -16,7 +16,7 @@
                (set (make-local-variable 'parse-sexp-lookup-properties) t)
                (add-hook 'after-change-functions
                          'slime-after-change-function 'append t)
-               (add-to-list 'yank-handled-properties 
+               (add-to-list 'yank-handled-properties
                             '(slime-repl-presentation . slime-yank-presentations-handler))))
    (add-hook 'slime-event-hooks 'slime-dispatch-presentation-event)
    (setq slime-write-string-function 'slime-presentation-write)
@@ -384,8 +384,8 @@ Also return the start position, end position, and buffer of the presentation."
 
 (defun slime-inspect-presentation (presentation start end buffer)
   (let ((reset-p
-	 (with-current-buffer buffer
-	   (not (eq major-mode 'slime-inspector-mode)))))
+         (with-current-buffer buffer
+           (not (eq major-mode 'slime-inspector-mode)))))
     (slime-eval-async `(swank:inspect-presentation ',(slime-presentation-id presentation) ,reset-p)
       'slime-open-inspector)))
 
@@ -404,10 +404,10 @@ Also return the start position, end position, and buffer of the presentation."
 
 (defun slime-M-.-presentation (presentation start end buffer &optional where)
   (let* ((id (slime-presentation-id presentation))
-	 (presentation-string (format "Presentation %s" id))
-	 (location (slime-eval `(swank:find-definition-for-thing
-				 (swank:lookup-presented-object
-				  ',(slime-presentation-id presentation))))))
+         (presentation-string (format "Presentation %s" id))
+         (location (slime-eval `(swank:find-definition-for-thing
+                                 (swank:lookup-presented-object
+                                  ',(slime-presentation-id presentation))))))
     (unless (eq (car location) :error)
       (slime-edit-definition-cont
        (and location (list (make-slime-xref :dspec `(,presentation-string)
@@ -562,28 +562,28 @@ A negative argument means move backward instead."
     (dotimes (i arg)
       ;; First skip outside the current surrounding presentation (if any)
       (cl-multiple-value-bind (presentation start end)
-	  (slime-presentation-around-point (point))
-	(when presentation
-	  (goto-char end)))
+          (slime-presentation-around-point (point))
+        (when presentation
+          (goto-char end)))
       (let ((p (next-single-property-change (point) 'slime-repl-presentation)))
-	(unless p
-	  (error "No next presentation"))
-	(cl-multiple-value-bind (presentation start end)
-	    (slime-presentation-around-or-before-point-or-error p)
-	  (goto-char start)))))
+        (unless p
+          (error "No next presentation"))
+        (cl-multiple-value-bind (presentation start end)
+            (slime-presentation-around-or-before-point-or-error p)
+          (goto-char start)))))
    ((cl-minusp arg)
     (dotimes (i (- arg))
       ;; First skip outside the current surrounding presentation (if any)
       (cl-multiple-value-bind (presentation start end)
-	  (slime-presentation-around-point (point))
-	(when presentation
-	  (goto-char start)))
+          (slime-presentation-around-point (point))
+        (when presentation
+          (goto-char start)))
       (let ((p (previous-single-property-change (point) 'slime-repl-presentation)))
-	(unless p
-	  (error "No previous presentation"))
-	(cl-multiple-value-bind (presentation start end)
-	    (slime-presentation-around-or-before-point-or-error p)
-	  (goto-char start)))))))
+        (unless p
+          (error "No previous presentation"))
+        (cl-multiple-value-bind (presentation start end)
+            (slime-presentation-around-or-before-point-or-error p)
+          (goto-char start)))))))
 
 (define-key  slime-presentation-map [mouse-2] 'slime-copy-or-inspect-presentation-at-mouse)
 (define-key  slime-presentation-map [mouse-3] 'slime-presentation-menu)
@@ -725,7 +725,7 @@ output; otherwise the new input is appended."
 
 (defun slime-presentation-init-keymaps ()
   (slime-init-keymap 'slime-presentation-command-map nil t
-		     slime-presentation-bindings)
+                     slime-presentation-bindings)
   (define-key slime-presentation-command-map "\M-o" 'slime-clear-presentations)
   ;; C-c C-v is the prefix for the presentation-command map.
   (define-key slime-prefix-map "\C-v" slime-presentation-command-map))
@@ -824,9 +824,9 @@ even on Common Lisp implementations without weak hash tables."
   (unless (eql major-mode 'slime-repl-mode)
     (slime-switch-to-output-buffer))
   (slime-for-each-presentation-in-region 1 (1+ (buffer-size))
-					 (lambda (presentation from to whole-p)
-					   (slime-remove-presentation-properties from to
-										 presentation))))
+                                         (lambda (presentation from to whole-p)
+                                           (slime-remove-presentation-properties from to
+                                                                                 presentation))))
 
 (defun slime-presentation-inspector-insert-ispec (ispec)
   (if (stringp ispec)

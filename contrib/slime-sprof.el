@@ -207,7 +207,7 @@
 
 ;; "Go to function"
 
-(defun slime-sprof-browser-go-to ()                                           
+(defun slime-sprof-browser-go-to ()
   (interactive)
   (let ((sub-index (get-text-property (point) 'profile-sub-index)))
     (when sub-index

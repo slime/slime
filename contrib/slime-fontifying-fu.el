@@ -110,29 +110,29 @@ position, or nil."
   ;;; conditional is at the same nesting level.
   (condition-case nil
       (let* ((orig-pt (point))
-	     (reader-conditional-pt
-	      (search-backward-regexp slime-reader-conditionals-regexp
-				      ;; We restrict the search to the
-				      ;; beginning of the /previous/ defun.
-				      (save-excursion
-					(beginning-of-defun)
-					(point))
-				      t)))
-	(when reader-conditional-pt
+             (reader-conditional-pt
+              (search-backward-regexp slime-reader-conditionals-regexp
+                                      ;; We restrict the search to the
+                                      ;; beginning of the /previous/ defun.
+                                      (save-excursion
+                                        (beginning-of-defun)
+                                        (point))
+                                      t)))
+        (when reader-conditional-pt
           (let ((condition-end (progn (goto-char (+ reader-conditional-pt 2))
-			              (forward-sexp) ; skip feature expr.
-			              (point))))
+                                      (forward-sexp) ; skip feature expr.
+                                      (point))))
             (unless (>= condition-end orig-pt)
               (let* ((parser-state
                        (parse-partial-sexp condition-end orig-pt))
                      (paren-depth  (car  parser-state))
                      (last-sexp-pt (cl-caddr  parser-state)))
                 (if (and paren-depth
-		         (not (cl-plusp paren-depth)) ; no '(' in between?
+                         (not (cl-plusp paren-depth)) ; no '(' in between?
                          (not last-sexp-pt)) ; no complete sexp in between?
                     reader-conditional-pt
                     nil))))))
-    (scan-error nil)))			; improper feature expression
+    (scan-error nil)))                  ; improper feature expression
 
 
 ;;; We'll push this onto `font-lock-extend-region-functions'. In past,

@@ -231,7 +231,7 @@ Contributed Packages
 * Scratch Buffer::
 * SLIME Trace Dialog::
 * slime-sprof::
-* xterm-color:: 
+* xterm-color::
 * slime-fancy::
 * Quicklisp::
 
@@ -3160,9 +3160,9 @@ repository, comment out the @code{load-path} clause.
       :after (xterm-color)
       :config
       (slime-setup '(slime-repl
-		     slime-xterm-color
-                     ;; insert yer own faves 
-		     slime-fancy))
+                     slime-xterm-color
+                     ;; insert yer own faves
+                     slime-fancy))
       :bind ("\C-cs" . 'slime-selector)) ;; xach likes this methinks
 @end example
 
@@ -3186,9 +3186,9 @@ sequences on buffers whose name does not start with ``*compilation''.
   (define-advice compilation-filter (:around (f proc string) xterm-color)
     ;;https://github.com/atomontage/xterm-color/issues/37
     (let ((string
-	   (if (string-prefix-p "*compilation" (buffer-name (process-buffer proc)))
-	       (xterm-color-filter string)
-	     string)))
+           (if (string-prefix-p "*compilation" (buffer-name (process-buffer proc)))
+               (xterm-color-filter string)
+             string)))
       (funcall f proc string))))
 @end example
 

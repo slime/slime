@@ -49,26 +49,26 @@
 ;;; Use and copying of this software and the preparation of derivative
 ;;; works based on this software are permitted, so long as the following
 ;;; conditions are met:
-;;;	o  The copyright notice and this entire notice are included intact
+;;;     o  The copyright notice and this entire notice are included intact
 ;;;        and prominently carried on all copies and supporting documentation.
-;;;	o  No fees or compensation are charged for use, copies, or
-;;;	   access to this software. You may charge a nominal
-;;;	   distribution fee for the physical act of transferring a
-;;;	   copy, but you may not charge for the program itself.
-;;;	o  If you modify this software, you must cause the modified
-;;;	   file(s) to carry prominent notices (a Change Log)
-;;;	   describing the changes, who made the changes, and the date
-;;;	   of those changes.
-;;;	o  Any work distributed or published that in whole or in part
-;;;	   contains or is a derivative of this software or any part
-;;;	   thereof is subject to the terms of this agreement. The
-;;;	   aggregation of another unrelated program with this software
-;;;	   or its derivative on a volume of storage or distribution
-;;;	   medium does not bring the other program under the scope
-;;;	   of these terms.
-;;;	o  Permission is granted to manufacturers and distributors of
-;;;	   lisp compilers and interpreters to include this software
-;;;	   with their distribution.
+;;;     o  No fees or compensation are charged for use, copies, or
+;;;        access to this software. You may charge a nominal
+;;;        distribution fee for the physical act of transferring a
+;;;        copy, but you may not charge for the program itself.
+;;;     o  If you modify this software, you must cause the modified
+;;;        file(s) to carry prominent notices (a Change Log)
+;;;        describing the changes, who made the changes, and the date
+;;;        of those changes.
+;;;     o  Any work distributed or published that in whole or in part
+;;;        contains or is a derivative of this software or any part
+;;;        thereof is subject to the terms of this agreement. The
+;;;        aggregation of another unrelated program with this software
+;;;        or its derivative on a volume of storage or distribution
+;;;        medium does not bring the other program under the scope
+;;;        of these terms.
+;;;     o  Permission is granted to manufacturers and distributors of
+;;;        lisp compilers and interpreters to include this software
+;;;        with their distribution.
 ;;;
 ;;; This software is made available AS IS, and is distributed without
 ;;; warranty of any kind, either expressed or implied.
@@ -247,13 +247,13 @@
 ;;;
 ;;; Two aspects of the Lisp programming language greatly simplify the
 ;;; analysis of Lisp programs:
-;;; 	o  Lisp programs are naturally represented as data.
-;;; 	   Successive definitions from a file are easily read in
-;;; 	   as list structure.
-;;; 	o  The basic syntax of Lisp is uniform. A list program
-;;; 	   consists of a set of nested forms, where each form is
-;;; 	   a list whose car is a tag (e.g., function name) that
-;;; 	   specifies the structure of the rest of the form.
+;;;     o  Lisp programs are naturally represented as data.
+;;;        Successive definitions from a file are easily read in
+;;;        as list structure.
+;;;     o  The basic syntax of Lisp is uniform. A list program
+;;;        consists of a set of nested forms, where each form is
+;;;        a list whose car is a tag (e.g., function name) that
+;;;        specifies the structure of the rest of the form.
 ;;; Thus Lisp programs, when represented as data, can be considered to be
 ;;; parse trees. Given a grammar of syntax patterns for the language, XREF
 ;;; recursively descends the parse tree for a given definition, computing
@@ -538,8 +538,8 @@
 ;;; Here's some sample pattern definitions:
 ;;; (define-caller-pattern defun
 ;;;   (name lambda-list
-;;;	(:star (:or documentation-string declaration))
-;;;	(:star form))
+;;;     (:star (:or documentation-string declaration))
+;;;     (:star form))
 ;;;  :lisp)
 ;;; (define-caller-pattern funcall (fn (:star form)) :lisp)
 ;;;
@@ -662,39 +662,39 @@ Rooted calling trees:
 (defpackage :pxref
   (:use :common-lisp)
   (:export #:list-callers
-	   #:list-users
-	   #:list-readers
-	   #:list-setters
-	   #:what-files-call
-	   #:who-calls
-	   #:list-callees
-	   #:source-file
-	   #:clear-tables
-	   #:define-pattern-substitution
-	   #:define-caller-pattern
-	   #:define-variable-pattern
-	   #:define-caller-pattern-synonyms
-	   #:clear-patterns
-	   #:*last-form*
-	   #:*xref-verbose*
-	   #:*handle-package-forms*
-	   #:*handle-function-forms*
-	   #:*handle-macro-forms*
-	   #:*types-to-ignore*
-	   #:*last-caller-tree*
-	   #:*default-graphing-mode*
-	   #:*indent-amount*
-	   #:xref-file
-	   #:xref-files
-	   #:write-callers-database-to-file
-	   #:display-database
-	   #:print-caller-trees
-	   #:make-caller-tree
-	   #:print-indented-tree
-	   #:determine-file-dependencies
-	   #:print-file-dependencies
-	   #:psgraph-xref
-	   ))
+           #:list-users
+           #:list-readers
+           #:list-setters
+           #:what-files-call
+           #:who-calls
+           #:list-callees
+           #:source-file
+           #:clear-tables
+           #:define-pattern-substitution
+           #:define-caller-pattern
+           #:define-variable-pattern
+           #:define-caller-pattern-synonyms
+           #:clear-patterns
+           #:*last-form*
+           #:*xref-verbose*
+           #:*handle-package-forms*
+           #:*handle-function-forms*
+           #:*handle-macro-forms*
+           #:*types-to-ignore*
+           #:*last-caller-tree*
+           #:*default-graphing-mode*
+           #:*indent-amount*
+           #:xref-file
+           #:xref-files
+           #:write-callers-database-to-file
+           #:display-database
+           #:print-caller-trees
+           #:make-caller-tree
+           #:print-indented-tree
+           #:determine-file-dependencies
+           #:print-file-dependencies
+           #:psgraph-xref
+           ))
 
 (in-package "PXREF")
 
@@ -744,12 +744,12 @@ Rooted calling trees:
     (:setters (gethash name *setters-database*))))
 (defsetf callers-list (name &optional (database :callers)) (caller)
   `(setf (gethash ,name (case ,database
-			  (:file    *file-callers-database*)
-			  (:callees *callees-database*)
-			  (:callers *callers-database*)
-			  (:readers *readers-database*)
-			  (:setters *setters-database*)))
-	 ,caller))
+                          (:file    *file-callers-database*)
+                          (:callees *callees-database*)
+                          (:callers *callers-database*)
+                          (:readers *readers-database*)
+                          (:setters *setters-database*)))
+         ,caller))
 
 (defun list-callers (symbol)
   "Lists all functions which call SYMBOL as a function (function invocation)."
@@ -765,8 +765,8 @@ Rooted calling trees:
 (defun list-users (symbol)
   "Lists all functions which use SYMBOL as a variable or function."
   (values (list-callers symbol)
-	  (list-readers symbol)
-	  (list-setters symbol)))
+          (list-readers symbol)
+          (list-setters symbol)))
 (defun who-calls (symbol &optional how)
   "Lists callers of symbol. HOW may be :function, :reader, :setter,
    or :variable."
@@ -777,10 +777,10 @@ Rooted calling trees:
     (:reader   (list-readers symbol))
     (:setter   (list-setters symbol))
     (:variable (append (list-readers symbol)
-		       (list-setters symbol)))
+                       (list-setters symbol)))
     (otherwise (append (list-callers symbol)
-		       (list-readers symbol)
-		       (list-setters symbol)))))
+                       (list-readers symbol)
+                       (list-setters symbol)))))
 (defun what-files-call (symbol)
   "Lists names of files that contain uses of SYMBOL
    as a function, variable, or constant."
@@ -827,7 +827,7 @@ Rooted calling trees:
    defined as a pattern substitution, making the definition of the
    DEFUN caller-pattern simpler."
   `(setf (gethash ',name *pattern-substitution-table*)
-	 ',pattern))
+         ',pattern))
 
 ;;; Function/Macro caller patterns:
 ;;; The car of the form is skipped, so we don't need to specify
@@ -851,12 +851,12 @@ Rooted calling trees:
 ;;;      (let ((old-package *package*))
 ;;;        (setf *package* (find-package "XREF"))
 ;;;        (prog1
-;;;    	     `(progn
-;;;    	        (when ',caller-type
-;;;         	     (setf (pattern-caller-type ',name) ',caller-type))
-;;;    	        (when ',value
-;;;    	          (setf (gethash ',name *caller-pattern-table*)
-;;;    		        ',value)))
+;;;          `(progn
+;;;             (when ',caller-type
+;;;                  (setf (pattern-caller-type ',name) ',caller-type))
+;;;             (when ',value
+;;;               (setf (gethash ',name *caller-pattern-table*)
+;;;                     ',value)))
 ;;;          (setf *package* old-package))))
 ;;; Either that, or for the purpose of pattern testing we should compare
 ;;; printreps. [The latter makes the primitive patterns like VAR
@@ -877,7 +877,7 @@ Rooted calling trees:
        (setf (pattern-caller-type ',name) ',caller-type))
      (when ',pattern
        (setf (gethash ',name *caller-pattern-table*)
-	     ',pattern))))
+             ',pattern))))
 
 ;;; For defining variables
 (defmacro define-variable-pattern (name &optional caller-type)
@@ -894,14 +894,14 @@ Rooted calling trees:
    Allows a large number of identical patterns to be defined simultaneously.
    Must occur after the SOURCE has been defined."
   `(let ((source-type (pattern-caller-type ',source))
-	 (source-pattern (gethash ',source *caller-pattern-table*)))
+         (source-pattern (gethash ',source *caller-pattern-table*)))
      (when source-type
        (dolist (dest ',destinations)
-	 (setf (pattern-caller-type dest) source-type)))
+         (setf (pattern-caller-type dest) source-type)))
      (when source-pattern
        (dolist (dest ',destinations)
-	 (setf (gethash dest *caller-pattern-table*)
-	       source-pattern)))))
+         (setf (gethash dest *caller-pattern-table*)
+               source-pattern)))))
 
 (defun clear-patterns ()
   (clrhash *pattern-substitution-table*)
@@ -928,7 +928,7 @@ Rooted calling trees:
     (xref-file file nil))
   (values))
 
-(defvar *handle-package-forms* nil	;'(lisp::in-package)
+(defvar *handle-package-forms* nil      ;'(lisp::in-package)
   "When non-NIL, and XREF-FILE sees a package-setting form like IN-PACKAGE,
    sets the current package to the specified package by evaluating the
    form. When done with the file, xref-file resets the package to its
@@ -951,32 +951,32 @@ Rooted calling trees:
    total number of forms."
   ;; Default type to "lisp"
   (when (and (null (pathname-type filename))
-	     (not  (probe-file filename)))
+             (not  (probe-file filename)))
     (cond ((stringp filename)
-	   (setf filename (concatenate 'string filename ".lisp")))
-	  ((pathnamep filename)
-	   (setf filename (merge-pathnames filename
-					   (make-pathname :type "lisp"))))))
+           (setf filename (concatenate 'string filename ".lisp")))
+          ((pathnamep filename)
+           (setf filename (merge-pathnames filename
+                                           (make-pathname :type "lisp"))))))
   (when clear-tables (clear-tables))
   (let ((count 0)
-	(old-package *package*)
-	(*readtable* *normal-readtable*))
+        (old-package *package*)
+        (*readtable* *normal-readtable*))
     (when verbose
       (format t "~&Cross-referencing file ~A.~&" filename))
     (with-open-file (stream filename :direction :input)
       (do ((form (read stream nil :eof) (read stream nil :eof)))
-	  ((eq form :eof))
-	(incf count)
-	(when verbose
-	  (format *standard-output* ".")
-	  (force-output *standard-output*))
-	(setq *last-form* form)
-	(record-callers filename form)
-	;; Package Magic.
-	(when (and *handle-package-forms*
-		   (consp form)
-		   (member (car form) *handle-package-forms*))
-	  (eval form))))
+          ((eq form :eof))
+        (incf count)
+        (when verbose
+          (format *standard-output* ".")
+          (force-output *standard-output*))
+        (setq *last-form* form)
+        (record-callers filename form)
+        ;; Package Magic.
+        (when (and *handle-package-forms*
+                   (consp form)
+                   (member (car form) *handle-package-forms*))
+          (eval form))))
     (when verbose
       (format t "~&~D forms processed." count))
     (setq *package* old-package)
@@ -996,8 +996,8 @@ Rooted calling trees:
 (defvar *callees-database-includes-variables* nil)
 
 (defun record-callers (filename form
-				&optional pattern parent (environment nil)
-				funcall)
+                                &optional pattern parent (environment nil)
+                                funcall)
   "RECORD-CALLERS is the main routine used to walk down the code. It matches
    the PATTERN against the FORM, possibly adding statements to the database.
    PARENT is the name defined by the current outermost definition; it is
@@ -1009,138 +1009,138 @@ Rooted calling trees:
 ;  (when form)
   (unless pattern (setq pattern 'FORM))
   (cond ((symbolp pattern)
-	 (case pattern
-	   (:IGNORE
-	    ;; Ignores the rest of the form.
-	    (values t parent environment))
-	   (NAME
-	    ;; This is the name of a new definition.
-	    (push filename (source-file form))
-	    (values t form   environment))
-	   ((FUNCTION MACRO)
-	    ;; This is the name of a call.
-	    (cond ((and *handle-function-forms* (consp form))
-		   ;; If we're a cons and special handling is on,
-		   (when (eq (car form) 'lambda)
-		     (pushnew filename (callers-list :unnamed-lambda :file))
-		     (when parent
-		       (pushnew parent (callers-list :unnamed-lambda
-						     :callers))
-		       (pushnew :unnamed-lambda (callers-list parent
-							      :callees))))
-		   (record-callers filename form 'form parent environment))
-		  (t
-		   ;; If we're just a regular function name call.
-		   (pushnew filename (callers-list form :file))
-		   (when parent
-		     (pushnew parent (callers-list form :callers))
-		     (pushnew form (callers-list parent :callees)))
-		   (values t parent environment))))
-	   (VAR
-	    ;; This is the name of a new variable definition.
-	    ;; Includes arglist parameters.
-	    (when (and (symbolp form) (not (keywordp form))
-		       (not (member form lambda-list-keywords)))
-	      (pushnew form (car environment))
-	      (pushnew filename (callers-list form :file))
-	      (when parent
-;		  (pushnew form (callers-list parent :callees))
-		(pushnew parent (callers-list form :setters)))
-	      (values t parent environment)))
-	   (VARIABLE
-	    ;; VAR reference
-	    (pushnew filename (callers-list form :file))
-	    (when (and parent (not (lookup form environment)))
-	      (pushnew parent (callers-list form :readers))
-	      (when *callees-database-includes-variables*
-		(pushnew form (callers-list parent :callees))))
-	    (values t parent environment))
-	   (FORM
-	    ;; A random form (var or funcall).
-	    (cond ((consp form)
-		   ;; Get new pattern from TAG.
-		   (let ((new-pattern (lookup-caller-pattern (car form))))
-		     (pushnew filename (callers-list (car form) :file))
-		     (when parent
-		       (pushnew parent (callers-list (car form) :callers))
-		       (pushnew (car form) (callers-list parent :callees)))
-		     (cond ((and new-pattern (cdr form))
-			    ;; Special Pattern and there's stuff left
-			    ;; to be processed. Note that we check if
-			    ;; a pattern is defined for the form before
-			    ;; we check to see if we can macroexpand it.
-			    (record-callers filename (cdr form) new-pattern
-					    parent environment :funcall))
-			   ((and *handle-macro-forms*
-				 (symbolp (car form)) ; pnorvig 9/9/93
-				 (macro-function (car form)))
-			    ;; The car of the form is a macro and
-			    ;; macro processing is turned on. Macroexpand-1
-			    ;; the form and try again.
-			    (record-callers filename
-					    (macroexpand-1 form)
-					    'form parent environment
-					    :funcall))
-			   ((null (cdr form))
-			    ;; No more left to be processed. Note that
-			    ;; this must occur after the macros clause,
-			    ;; since macros can expand into more code.
-			    (values t parent environment))
-			   (t
-			    ;; Random Form. We assume it is a function call.
-			    (record-callers filename (cdr form)
-					    '((:star FORM))
-					    parent environment :funcall)))))
-		  (t
-		   (when (and (not (lookup form environment))
-			      (not (numberp form))
-			      ;; the following line should probably be
-			      ;; commented out?
-			      (not (keywordp form))
-			      (not (stringp form))
-			      (not (eq form t))
-			      (not (eq form nil)))
-		     (pushnew filename (callers-list form :file))
-		     ;; ??? :callers
-		     (when parent
-		       (pushnew parent (callers-list form :readers))
-		       (when *callees-database-includes-variables*
-			 (pushnew form (callers-list parent :callees)))))
-		   (values t parent environment))))
-	   (otherwise
-	    ;; Pattern Substitution
-	    (let ((new-pattern (lookup-pattern-substitution pattern)))
-	      (if new-pattern
-		  (record-callers filename form new-pattern
-				  parent environment)
-		  (when (eq pattern form)
-		    (values t parent environment)))))))
-	((consp pattern)
-	 (case (car pattern)
-	   (:eq    (when (eq (second pattern) form)
-		     (values t parent environment)))
-	   (:test  (when (funcall (eval (second pattern)) form)
-		     (values t parent environment)))
-	   (:typep (when (typep form (second pattern))
-		     (values t parent environment)))
-	   (:or    (dolist (subpat (rest pattern))
-		     (multiple-value-bind (processed parent environment)
-			 (record-callers filename form subpat
-					 parent environment)
-		       (when processed
-			 (return (values processed parent environment))))))
-	   (:rest			; (:star :plus :optional :rest)
-	    (record-callers filename form (second pattern)
-			    parent environment))
-	   (otherwise
-	    (multiple-value-bind (d p env)
-		(record-callers* filename form pattern
-				 parent (cons nil environment))
-	      (values d p (if funcall environment env))))))))
+         (case pattern
+           (:IGNORE
+            ;; Ignores the rest of the form.
+            (values t parent environment))
+           (NAME
+            ;; This is the name of a new definition.
+            (push filename (source-file form))
+            (values t form   environment))
+           ((FUNCTION MACRO)
+            ;; This is the name of a call.
+            (cond ((and *handle-function-forms* (consp form))
+                   ;; If we're a cons and special handling is on,
+                   (when (eq (car form) 'lambda)
+                     (pushnew filename (callers-list :unnamed-lambda :file))
+                     (when parent
+                       (pushnew parent (callers-list :unnamed-lambda
+                                                     :callers))
+                       (pushnew :unnamed-lambda (callers-list parent
+                                                              :callees))))
+                   (record-callers filename form 'form parent environment))
+                  (t
+                   ;; If we're just a regular function name call.
+                   (pushnew filename (callers-list form :file))
+                   (when parent
+                     (pushnew parent (callers-list form :callers))
+                     (pushnew form (callers-list parent :callees)))
+                   (values t parent environment))))
+           (VAR
+            ;; This is the name of a new variable definition.
+            ;; Includes arglist parameters.
+            (when (and (symbolp form) (not (keywordp form))
+                       (not (member form lambda-list-keywords)))
+              (pushnew form (car environment))
+              (pushnew filename (callers-list form :file))
+              (when parent
+;                 (pushnew form (callers-list parent :callees))
+                (pushnew parent (callers-list form :setters)))
+              (values t parent environment)))
+           (VARIABLE
+            ;; VAR reference
+            (pushnew filename (callers-list form :file))
+            (when (and parent (not (lookup form environment)))
+              (pushnew parent (callers-list form :readers))
+              (when *callees-database-includes-variables*
+                (pushnew form (callers-list parent :callees))))
+            (values t parent environment))
+           (FORM
+            ;; A random form (var or funcall).
+            (cond ((consp form)
+                   ;; Get new pattern from TAG.
+                   (let ((new-pattern (lookup-caller-pattern (car form))))
+                     (pushnew filename (callers-list (car form) :file))
+                     (when parent
+                       (pushnew parent (callers-list (car form) :callers))
+                       (pushnew (car form) (callers-list parent :callees)))
+                     (cond ((and new-pattern (cdr form))
+                            ;; Special Pattern and there's stuff left
+                            ;; to be processed. Note that we check if
+                            ;; a pattern is defined for the form before
+                            ;; we check to see if we can macroexpand it.
+                            (record-callers filename (cdr form) new-pattern
+                                            parent environment :funcall))
+                           ((and *handle-macro-forms*
+                                 (symbolp (car form)) ; pnorvig 9/9/93
+                                 (macro-function (car form)))
+                            ;; The car of the form is a macro and
+                            ;; macro processing is turned on. Macroexpand-1
+                            ;; the form and try again.
+                            (record-callers filename
+                                            (macroexpand-1 form)
+                                            'form parent environment
+                                            :funcall))
+                           ((null (cdr form))
+                            ;; No more left to be processed. Note that
+                            ;; this must occur after the macros clause,
+                            ;; since macros can expand into more code.
+                            (values t parent environment))
+                           (t
+                            ;; Random Form. We assume it is a function call.
+                            (record-callers filename (cdr form)
+                                            '((:star FORM))
+                                            parent environment :funcall)))))
+                  (t
+                   (when (and (not (lookup form environment))
+                              (not (numberp form))
+                              ;; the following line should probably be
+                              ;; commented out?
+                              (not (keywordp form))
+                              (not (stringp form))
+                              (not (eq form t))
+                              (not (eq form nil)))
+                     (pushnew filename (callers-list form :file))
+                     ;; ??? :callers
+                     (when parent
+                       (pushnew parent (callers-list form :readers))
+                       (when *callees-database-includes-variables*
+                         (pushnew form (callers-list parent :callees)))))
+                   (values t parent environment))))
+           (otherwise
+            ;; Pattern Substitution
+            (let ((new-pattern (lookup-pattern-substitution pattern)))
+              (if new-pattern
+                  (record-callers filename form new-pattern
+                                  parent environment)
+                  (when (eq pattern form)
+                    (values t parent environment)))))))
+        ((consp pattern)
+         (case (car pattern)
+           (:eq    (when (eq (second pattern) form)
+                     (values t parent environment)))
+           (:test  (when (funcall (eval (second pattern)) form)
+                     (values t parent environment)))
+           (:typep (when (typep form (second pattern))
+                     (values t parent environment)))
+           (:or    (dolist (subpat (rest pattern))
+                     (multiple-value-bind (processed parent environment)
+                         (record-callers filename form subpat
+                                         parent environment)
+                       (when processed
+                         (return (values processed parent environment))))))
+           (:rest                       ; (:star :plus :optional :rest)
+            (record-callers filename form (second pattern)
+                            parent environment))
+           (otherwise
+            (multiple-value-bind (d p env)
+                (record-callers* filename form pattern
+                                 parent (cons nil environment))
+              (values d p (if funcall environment env))))))))
 
 (defun record-callers* (filename form pattern parent environment
-				 &optional continuation
-				 in-optionals in-keywords)
+                                 &optional continuation
+                                 in-optionals in-keywords)
   "RECORD-CALLERS* handles complex list-structure patterns, such as
    ordered lists of subpatterns, patterns involving :star, :plus,
    &optional, &key, &rest, and so on. CONTINUATION is a stack of
@@ -1151,121 +1151,121 @@ Rooted calling trees:
 ;  (when form)
   (if (null pattern)
       (if (null continuation)
-	  (values t parent environment)
-	  (record-callers* filename form (car continuation) parent environment
-			   (cdr continuation)
-			   (cdr in-optionals)
-			   (cdr in-keywords)))
+          (values t parent environment)
+          (record-callers* filename form (car continuation) parent environment
+                           (cdr continuation)
+                           (cdr in-optionals)
+                           (cdr in-keywords)))
       (let ((pattern-elt (car pattern)))
-	(cond ((car-eq pattern-elt :optional)
-	       (if (null form)
-		   (values t parent environment)
-		   (multiple-value-bind (processed par env)
-		       (record-callers* filename form (cdr pattern-elt)
-					parent environment
-					(cons (cdr pattern) continuation)
-					(cons (car in-optionals) in-optionals)
-					(cons (car in-keywords) in-keywords))
-		     (if processed
-			 (values processed par env)
-			 (record-callers* filename form (cdr pattern)
-					  parent environment continuation
-					  in-optionals in-keywords)))))
-	      ((car-eq pattern-elt :star)
-	       (if (null form)
-		   (values t parent environment)
-		   (multiple-value-bind (processed par env)
-		       (record-callers* filename form (cdr pattern-elt)
-					parent environment
-					(cons pattern continuation)
-					(cons (car in-optionals) in-optionals)
-					(cons (car in-keywords) in-keywords))
-		     (if processed
-			 (values processed par env)
-			 (record-callers* filename form (cdr pattern)
-					  parent environment continuation
-					  in-optionals in-keywords)))))
-	      ((car-eq pattern-elt :plus)
-	       (record-callers* filename form (cdr pattern-elt)
-				parent environment
-				(cons (cons (cons :star (cdr pattern-elt))
-					    (cdr pattern))
-				      continuation)
-				(cons (car in-optionals) in-optionals)
-				(cons (car in-keywords) in-keywords)))
-	      ((car-eq pattern-elt :rest)
-	       (record-callers filename form pattern-elt parent environment))
-	      ((eq pattern-elt '&optional)
-	       (record-callers* filename form (cdr pattern)
-				parent environment continuation
-				(cons t in-optionals)
-				(cons (car in-keywords) in-keywords)))
-	      ((eq pattern-elt '&rest)
-	       (record-callers filename form (second pattern)
-			       parent environment))
-	      ((eq pattern-elt '&key)
-	       (record-callers* filename form (cdr pattern)
-				parent environment continuation
-				(cons (car in-optionals) in-optionals)
-				(cons t in-keywords)))
-	      ((null form)
-	       (when (or (car in-keywords) (car in-optionals))
-		 (values t parent environment)))
-	      ((consp form)
-	       (multiple-value-bind (processed parent environment)
-		   (record-callers filename (if (car in-keywords)
-						(cadr form)
-						(car form))
-				   pattern-elt
-				   parent environment)
-		 (cond (processed
-			(record-callers* filename (if (car in-keywords)
-						      (cddr form)
-						      (cdr form))
-					 (cdr pattern)
-					 parent environment
-					 continuation
-					 in-optionals in-keywords))
-		       ((or (car in-keywords)
-			    (car in-optionals))
-			(values t parent environment)))))))))
+        (cond ((car-eq pattern-elt :optional)
+               (if (null form)
+                   (values t parent environment)
+                   (multiple-value-bind (processed par env)
+                       (record-callers* filename form (cdr pattern-elt)
+                                        parent environment
+                                        (cons (cdr pattern) continuation)
+                                        (cons (car in-optionals) in-optionals)
+                                        (cons (car in-keywords) in-keywords))
+                     (if processed
+                         (values processed par env)
+                         (record-callers* filename form (cdr pattern)
+                                          parent environment continuation
+                                          in-optionals in-keywords)))))
+              ((car-eq pattern-elt :star)
+               (if (null form)
+                   (values t parent environment)
+                   (multiple-value-bind (processed par env)
+                       (record-callers* filename form (cdr pattern-elt)
+                                        parent environment
+                                        (cons pattern continuation)
+                                        (cons (car in-optionals) in-optionals)
+                                        (cons (car in-keywords) in-keywords))
+                     (if processed
+                         (values processed par env)
+                         (record-callers* filename form (cdr pattern)
+                                          parent environment continuation
+                                          in-optionals in-keywords)))))
+              ((car-eq pattern-elt :plus)
+               (record-callers* filename form (cdr pattern-elt)
+                                parent environment
+                                (cons (cons (cons :star (cdr pattern-elt))
+                                            (cdr pattern))
+                                      continuation)
+                                (cons (car in-optionals) in-optionals)
+                                (cons (car in-keywords) in-keywords)))
+              ((car-eq pattern-elt :rest)
+               (record-callers filename form pattern-elt parent environment))
+              ((eq pattern-elt '&optional)
+               (record-callers* filename form (cdr pattern)
+                                parent environment continuation
+                                (cons t in-optionals)
+                                (cons (car in-keywords) in-keywords)))
+              ((eq pattern-elt '&rest)
+               (record-callers filename form (second pattern)
+                               parent environment))
+              ((eq pattern-elt '&key)
+               (record-callers* filename form (cdr pattern)
+                                parent environment continuation
+                                (cons (car in-optionals) in-optionals)
+                                (cons t in-keywords)))
+              ((null form)
+               (when (or (car in-keywords) (car in-optionals))
+                 (values t parent environment)))
+              ((consp form)
+               (multiple-value-bind (processed parent environment)
+                   (record-callers filename (if (car in-keywords)
+                                                (cadr form)
+                                                (car form))
+                                   pattern-elt
+                                   parent environment)
+                 (cond (processed
+                        (record-callers* filename (if (car in-keywords)
+                                                      (cddr form)
+                                                      (cdr form))
+                                         (cdr pattern)
+                                         parent environment
+                                         continuation
+                                         in-optionals in-keywords))
+                       ((or (car in-keywords)
+                            (car in-optionals))
+                        (values t parent environment)))))))))
 
 
 ;;; ********************************
 ;;; Misc Utilities *****************
 ;;; ********************************
 (defvar *types-to-ignore*
-  '(:lisp			; CLtL 1st Edition
-    :lisp2			; CLtL 2nd Edition additional patterns
+  '(:lisp                       ; CLtL 1st Edition
+    :lisp2                      ; CLtL 2nd Edition additional patterns
     )
   "Default set of caller types (as specified in the patterns) to ignore
    in the database handling functions. :lisp is CLtL 1st edition,
    :lisp2 is additional patterns from CLtL 2nd edition.")
 
 (defun display-database (&optional (database :callers)
-				   (types-to-ignore *types-to-ignore*))
+                                   (types-to-ignore *types-to-ignore*))
   "Prints out the name of each symbol and all its callers. Specify database
    :callers (the default) to get function call references, :fill to the get
    files in which the symbol is called, :readers to get variable references,
    and :setters to get variable binding and assignments. Ignores functions
    of types listed in types-to-ignore."
   (maphash #'(lambda (name callers)
-	       (unless (or (member (pattern-caller-type name)
-				   types-to-ignore)
-			   ;; When we're doing fancy package crap,
-			   ;; allow us to ignore symbols based on their
-			   ;; packages.
-			   (when *handle-package-forms*
-			     (member (symbol-package name)
-				     types-to-ignore
-				     :key #'find-package)))
-		 (format t "~&~S is referenced by~{ ~S~}."
-			 name callers)))
-	   (ecase database
-	     (:file    *file-callers-database*)
-	     (:callers *callers-database*)
-	     (:readers *readers-database*)
-	     (:setters *setters-database*))))
+               (unless (or (member (pattern-caller-type name)
+                                   types-to-ignore)
+                           ;; When we're doing fancy package crap,
+                           ;; allow us to ignore symbols based on their
+                           ;; packages.
+                           (when *handle-package-forms*
+                             (member (symbol-package name)
+                                     types-to-ignore
+                                     :key #'find-package)))
+                 (format t "~&~S is referenced by~{ ~S~}."
+                         name callers)))
+           (ecase database
+             (:file    *file-callers-database*)
+             (:callers *callers-database*)
+             (:readers *readers-database*)
+             (:setters *setters-database*))))
 
 (defun write-callers-database-to-file (filename)
   "Saves the contents of the current callers database to a file. This
@@ -1275,29 +1275,29 @@ Rooted calling trees:
   (with-open-file (stream filename :direction :output)
     (format stream "~&(clear-tables)")
     (maphash #'(lambda (x y)
-		 (format stream "~&(setf (source-file '~S) '~S)"
-			 x y))
-	     *source-file*)
+                 (format stream "~&(setf (source-file '~S) '~S)"
+                         x y))
+             *source-file*)
     (maphash #'(lambda (x y)
-		 (format stream "~&(setf (callers-list '~S :file) '~S)"
-			 x y))
-	     *file-callers-database*)
+                 (format stream "~&(setf (callers-list '~S :file) '~S)"
+                         x y))
+             *file-callers-database*)
     (maphash #'(lambda (x y)
-		 (format stream "~&(setf (callers-list '~S :callers) '~S)"
-			 x y))
-	     *callers-database*)
+                 (format stream "~&(setf (callers-list '~S :callers) '~S)"
+                         x y))
+             *callers-database*)
     (maphash #'(lambda (x y)
-		 (format stream "~&(setf (callers-list '~S :callees) '~S)"
-			 x y))
-	     *callees-database*)
+                 (format stream "~&(setf (callers-list '~S :callees) '~S)"
+                         x y))
+             *callees-database*)
     (maphash #'(lambda (x y)
-		 (format stream "~&(setf (callers-list '~S :readers) '~S)"
-			 x y))
-	     *readers-database*)
+                 (format stream "~&(setf (callers-list '~S :readers) '~S)"
+                         x y))
+             *readers-database*)
     (maphash #'(lambda (x y)
-		 (format stream "~&(setf (callers-list '~S :setters) '~S)"
-			 x y))
-	     *setters-database*)))
+                 (format stream "~&(setf (callers-list '~S :setters) '~S)"
+                         x y))
+             *setters-database*)))
 
 
 ;;; ********************************
@@ -1311,11 +1311,11 @@ Rooted calling trees:
    are inverted to (value name*) pairs."
   (let ((target (make-hash-table :test #'equal)))
     (maphash #'(lambda (key values)
-		 (dolist (value values)
-		   (unless (member (pattern-caller-type key)
-				   types-to-ignore)
-		     (pushnew key (gethash value target)))))
-	     table)
+                 (dolist (value values)
+                   (unless (member (pattern-caller-type key)
+                                   types-to-ignore)
+                     (pushnew key (gethash value target)))))
+             table)
     target))
 
 ;;; Resolve file references for automatic creation of a defsystem file.
@@ -1325,15 +1325,15 @@ Rooted calling trees:
    file references for automatic creation of a system definition (defsystem)."
   (let ((file-ref-ht  (make-hash-table :test #'equal)))
     (maphash #'(lambda (key values)
-		 (let ((key-file (source-file key)))
-		   (when key
-		     (dolist (value values)
-		       (let ((value-file (source-file value)))
-			 (when value-file
-			   (dolist (s key-file)
-			     (dolist (d value-file)
-			       (pushnew d (gethash s file-ref-ht))))))))))
-	     database)
+                 (let ((key-file (source-file key)))
+                   (when key
+                     (dolist (value values)
+                       (let ((value-file (source-file value)))
+                         (when value-file
+                           (dolist (s key-file)
+                             (dolist (d value-file)
+                               (pushnew d (gethash s file-ref-ht))))))))))
+             database)
     file-ref-ht))
 
 (defun print-file-dependencies (&optional (database *callers-database*))
@@ -1341,7 +1341,7 @@ Rooted calling trees:
    This function may be useful for automatically computing file loading
    constraints for a system definition tool."
   (maphash #'(lambda (key value) (format t "~&~S --> ~S" key value))
-	   (determine-file-dependencies database)))
+           (determine-file-dependencies database)))
 
 ;;; The following functions demonstrate a possible way to interface
 ;;; xref to a graphical browser such as psgraph to mimic the capabilities
@@ -1355,68 +1355,68 @@ Rooted calling trees:
    of a node are the functions that call it.")
 
 (defun gather-tree (parents &optional already-seen
-			    (mode *default-graphing-mode*)
-			    (types-to-ignore *types-to-ignore*) compact)
+                            (mode *default-graphing-mode*)
+                            (types-to-ignore *types-to-ignore*) compact)
   "Extends the tree, copying it into list structure, until it repeats
    a reference (hits a cycle)."
   (let ((*already-seen* nil)
-	(database (case mode
-		    (:call-graph   *callees-database*)
-		    (:caller-graph *callers-database*))))
+        (database (case mode
+                    (:call-graph   *callees-database*)
+                    (:caller-graph *callers-database*))))
     (declare (special *already-seen*))
     (labels
-	((amass-tree
-	  (parents &optional already-seen)
-	  (let (result this-item)
-	    (dolist (parent parents)
-	      (unless (member (pattern-caller-type parent)
-			      types-to-ignore)
-		(pushnew parent *already-seen*)
-		(if (member parent already-seen)
-		    (setq this-item nil) ; :ignore
-		    (if compact
-			(multiple-value-setq (this-item already-seen)
-			    (amass-tree (gethash parent database)
-					(cons parent already-seen)))
-			(setq this-item
-			      (amass-tree (gethash parent database)
-					  (cons parent already-seen)))))
-		(setq parent (format nil "~S" parent))
-		(when (consp parent) (setq parent (cons :xref-list parent)))
-		(unless (eq this-item :ignore)
-		  (push (if this-item
-			    (list parent this-item)
-			    parent)
-			result))))
-	    (values result		;(reverse result)
-		    already-seen))))
+        ((amass-tree
+          (parents &optional already-seen)
+          (let (result this-item)
+            (dolist (parent parents)
+              (unless (member (pattern-caller-type parent)
+                              types-to-ignore)
+                (pushnew parent *already-seen*)
+                (if (member parent already-seen)
+                    (setq this-item nil) ; :ignore
+                    (if compact
+                        (multiple-value-setq (this-item already-seen)
+                            (amass-tree (gethash parent database)
+                                        (cons parent already-seen)))
+                        (setq this-item
+                              (amass-tree (gethash parent database)
+                                          (cons parent already-seen)))))
+                (setq parent (format nil "~S" parent))
+                (when (consp parent) (setq parent (cons :xref-list parent)))
+                (unless (eq this-item :ignore)
+                  (push (if this-item
+                            (list parent this-item)
+                            parent)
+                        result))))
+            (values result              ;(reverse result)
+                    already-seen))))
       (values (amass-tree parents already-seen)
-	      *already-seen*))))
+              *already-seen*))))
 
 (defun find-roots-and-cycles (&optional (mode *default-graphing-mode*)
-					(types-to-ignore *types-to-ignore*))
+                                        (types-to-ignore *types-to-ignore*))
   "Returns a list of uncalled callers (roots) and called callers (potential
    cycles)."
   (let ((uncalled-callers nil)
-	(called-callers nil)
-	(database (ecase mode
-		    (:call-graph   *callers-database*)
-		    (:caller-graph *callees-database*)))
-	(other-database (ecase mode
-			  (:call-graph   *callees-database*)
-			  (:caller-graph *callers-database*))))
+        (called-callers nil)
+        (database (ecase mode
+                    (:call-graph   *callers-database*)
+                    (:caller-graph *callees-database*)))
+        (other-database (ecase mode
+                          (:call-graph   *callees-database*)
+                          (:caller-graph *callers-database*))))
     (maphash #'(lambda (name value)
-		 (declare (ignore value))
-		 (unless (member (pattern-caller-type name)
-				 types-to-ignore)
-		   (if (gethash name database)
-		       (push name called-callers)
-		       (push name uncalled-callers))))
-	     other-database)
+                 (declare (ignore value))
+                 (unless (member (pattern-caller-type name)
+                                 types-to-ignore)
+                   (if (gethash name database)
+                       (push name called-callers)
+                       (push name uncalled-callers))))
+             other-database)
     (values uncalled-callers called-callers)))
 
 (defun make-caller-tree (&optional (mode *default-graphing-mode*)
-				   (types-to-ignore *types-to-ignore*) compact)
+                                   (types-to-ignore *types-to-ignore*) compact)
   "Outputs list structure of a tree which roughly represents the possibly
    cyclical structure of the caller database.
    If mode is :call-graph, the children of a node are the functions it calls.
@@ -1432,13 +1432,13 @@ Rooted calling trees:
   (multiple-value-bind (uncalled-callers called-callers)
       (find-roots-and-cycles mode types-to-ignore)
     (multiple-value-bind (trees already-seen)
-	(gather-tree uncalled-callers nil mode types-to-ignore compact)
+        (gather-tree uncalled-callers nil mode types-to-ignore compact)
       (setq *last-caller-tree* trees)
       (let ((more-trees (gather-tree (set-difference called-callers
-						     already-seen)
-				     already-seen
-				     mode types-to-ignore compact)))
-	(values trees more-trees)))))
+                                                     already-seen)
+                                     already-seen
+                                     mode types-to-ignore compact)))
+        (values trees more-trees)))))
 
 (defvar *indent-amount* 3
   "Number of spaces to indent successive levels in PRINT-INDENTED-TREE.")
@@ -1449,17 +1449,17 @@ Rooted calling trees:
   (when trees
     (dolist (tree trees)
       (cond ((and (listp tree) (eq (car tree) :xref-list))
-	     (format t "~&~VT~A" indent (cdr tree)))
-	    ((listp tree)
-	     (format t "~&~VT~A" indent (car tree))
-	     (print-indented-tree (cadr tree) (+ indent *indent-amount*)))
-	    (t
-	     (format t "~&~VT~A" indent tree))))))
+             (format t "~&~VT~A" indent (cdr tree)))
+            ((listp tree)
+             (format t "~&~VT~A" indent (car tree))
+             (print-indented-tree (cadr tree) (+ indent *indent-amount*)))
+            (t
+             (format t "~&~VT~A" indent tree))))))
 
 (defun print-caller-trees (&key (mode *default-graphing-mode*)
-				(types-to-ignore *types-to-ignore*)
-				compact
-				root-nodes)
+                                (types-to-ignore *types-to-ignore*)
+                                compact
+                                root-nodes)
   "Prints the calling trees (which may actually be a full graph and not
    necessarily a DAG) as indented text trees using PRINT-INDENTED-TREE.
    MODE is :call-graph for trees where the children of a node are the
@@ -1474,14 +1474,14 @@ Rooted calling trees:
    database."
   (multiple-value-bind (rooted cycles)
       (if root-nodes
-	  (values (gather-tree root-nodes nil mode types-to-ignore compact))
-	  (make-caller-tree mode types-to-ignore compact))
+          (values (gather-tree root-nodes nil mode types-to-ignore compact))
+          (make-caller-tree mode types-to-ignore compact))
     (when rooted
       (format t "~&Rooted calling trees:")
       (print-indented-tree rooted 2))
     (when cycles
       (when rooted
-	(format t "~2%"))
+        (format t "~2%"))
       (format t "~&Cyclic calling trees:")
       (print-indented-tree cycles 2))))
 
@@ -1495,50 +1495,50 @@ Rooted calling trees:
 
 (defparameter *postscript-output-directory* "")
 (defun psgraph-xref (&key (mode *default-graphing-mode*)
-			  (output-directory *postscript-output-directory*)
-			  (types-to-ignore *types-to-ignore*)
-			  (compact t)
-			  (shrink t)
-			  root-nodes
-			  insert)
+                          (output-directory *postscript-output-directory*)
+                          (types-to-ignore *types-to-ignore*)
+                          (compact t)
+                          (shrink t)
+                          root-nodes
+                          insert)
   ;; If root-nodes is a non-nil list, uses that list as the starting
   ;; position. Otherwise tries to find all roots in the database.
   (multiple-value-bind (rooted cycles)
       (if root-nodes
-	  (values (gather-tree root-nodes nil mode types-to-ignore compact))
-	  (make-caller-tree mode types-to-ignore compact))
+          (values (gather-tree root-nodes nil mode types-to-ignore compact))
+          (make-caller-tree mode types-to-ignore compact))
     (psgraph-output (append rooted cycles) output-directory shrink insert)))
 
 (defun psgraph-output (list-of-trees directory shrink &optional insert)
   (let ((psgraph:*fontsize* 9)
-	(psgraph:*second-fontsize* 7)
-;	(psgraph:*boxkind* "fill")
-	(psgraph:*boxgray* "0") ; .8
-	(psgraph:*edgewidth* "1")
-	(psgraph:*edgegray* "0"))
+        (psgraph:*second-fontsize* 7)
+;       (psgraph:*boxkind* "fill")
+        (psgraph:*boxgray* "0") ; .8
+        (psgraph:*edgewidth* "1")
+        (psgraph:*edgegray* "0"))
     (labels ((stringify (thing)
-		(cond ((stringp thing) (string-downcase thing))
-		      ((symbolp thing) (string-downcase (symbol-name thing)))
-		      ((and (listp thing) (eq (car thing) :xref-list))
-		       (stringify (cdr thing)))
-		      ((listp thing) (stringify (car thing)))
-		      (t (string thing)))))
+                (cond ((stringp thing) (string-downcase thing))
+                      ((symbolp thing) (string-downcase (symbol-name thing)))
+                      ((and (listp thing) (eq (car thing) :xref-list))
+                       (stringify (cdr thing)))
+                      ((listp thing) (stringify (car thing)))
+                      (t (string thing)))))
       (dolist (item list-of-trees)
-	(let* ((fname (stringify item))
-	       (filename (concatenate 'string directory
-				      (string-trim '(#\: #\|) fname)
-				      ".ps")))
-	  (format t "~&Creating PostScript file ~S." filename)
-	  (with-open-file (*standard-output* filename
-					     :direction :output
-					     :if-does-not-exist :create
-					     :if-exists :supersede)
-	    ;; Note that the #'eq prints the DAG as a tree. If
-	    ;; you replace it with #'equal, it will print it as
-	    ;; a DAG, which I think is slightly ugly.
-	    (psgraph:psgraph item
-			     #'caller-tree-children #'caller-info shrink
-			     insert #'eq)))))))
+        (let* ((fname (stringify item))
+               (filename (concatenate 'string directory
+                                      (string-trim '(#\: #\|) fname)
+                                      ".ps")))
+          (format t "~&Creating PostScript file ~S." filename)
+          (with-open-file (*standard-output* filename
+                                             :direction :output
+                                             :if-does-not-exist :create
+                                             :if-exists :supersede)
+            ;; Note that the #'eq prints the DAG as a tree. If
+            ;; you replace it with #'equal, it will print it as
+            ;; a DAG, which I think is slightly ugly.
+            (psgraph:psgraph item
+                             #'caller-tree-children #'caller-info shrink
+                             insert #'eq)))))))
 
 (defun caller-tree-children (tree)
   (when (and tree (listp tree) (not (eq (car tree) :xref-list)))
@@ -1547,11 +1547,11 @@ Rooted calling trees:
 (defun caller-tree-node (tree)
   (when tree
     (cond ((and (listp tree) (eq (car tree) :xref-list))
-	   (cdr tree))
-	  ((listp tree)
-	   (car tree))
-	  (t
-	   tree))))
+           (cdr tree))
+          ((listp tree)
+           (car tree))
+          (t
+           tree))))
 
 (defun caller-info (tree)
   (let ((node (caller-tree-node tree)))
@@ -1560,15 +1560,15 @@ Rooted calling trees:
 #|
 ;;; Code to print out graphical trees of CLOS class hierarchies.
 (defun print-class-hierarchy (&optional (start-class 'anything)
-					(file "classes.ps"))
+                                        (file "classes.ps"))
   (let ((start (find-class start-class)))
     (when start
       (with-open-file (*standard-output* file :direction :output)
-	(psgraph:psgraph start
-			 #'clos::class-direct-subclasses
-			 #'(lambda (x)
-			     (list (format nil "~A" (clos::class-name x))))
-			 t nil #'eq)))))
+        (psgraph:psgraph start
+                         #'clos::class-direct-subclasses
+                         #'(lambda (x)
+                             (list (format nil "~A" (clos::class-name x))))
+                         t nil #'eq)))))
 
 |#
 
@@ -1589,17 +1589,17 @@ Rooted calling trees:
 (define-pattern-substitution lambda-list
   ((:star var)
    (:optional (:eq &optional)
-	      (:star (:or var
-			  (var (:optional form (:optional var))))))
+              (:star (:or var
+                          (var (:optional form (:optional var))))))
    (:optional (:eq &rest) var)
    (:optional (:eq &key) (:star (:or var
-			       ((:or var
-				     (keyword var))
-				(:optional form (:optional var)))))
-	      (:optional &allow-other-keys))
+                               ((:or var
+                                     (keyword var))
+                                (:optional form (:optional var)))))
+              (:optional &allow-other-keys))
    (:optional (:eq &aux)
-	      (:star (:or var
-			  (var (:optional form)))))))
+              (:star (:or var
+                          (var (:optional form)))))))
 (define-pattern-substitution test form)
 (define-pattern-substitution body
   ((:star (:or declaration documentation-string))
@@ -1634,8 +1634,8 @@ Rooted calling trees:
 
 (define-caller-pattern defun
   (name lambda-list
-	(:star (:or documentation-string declaration))
-	(:star form))
+        (:star (:or documentation-string declaration))
+        (:star form))
   :lisp)
 
 ;;; perhaps this should use VAR, instead of NAME
@@ -1650,7 +1650,7 @@ Rooted calling trees:
   :lisp)
 
 (define-caller-pattern eval-when
-  (:ignore				; the situations
+  (:ignore                              ; the situations
    (:star form))
   :lisp)
 
@@ -1733,8 +1733,8 @@ Rooted calling trees:
 (define-caller-pattern defsetf
   (:or (name name (:optional documentation-string))
        (name lambda-list (var)
-	(:star (:or declaration documentation-string))
-	(:star form)))
+        (:star (:or declaration documentation-string))
+        (:star form)))
   :lisp)
 (define-caller-pattern define-setf-method
   (name lambda-list
@@ -1774,23 +1774,23 @@ Rooted calling trees:
   (form form (:star form)) :lisp)
 (define-caller-pattern flet
   (((:star (name lambda-list
-		 (:star (:or declaration
-			     documentation-string))
-		 (:star form))))
+                 (:star (:or declaration
+                             documentation-string))
+                 (:star form))))
    (:star form))
   :lisp)
 (define-caller-pattern labels
   (((:star (name lambda-list
-		 (:star (:or declaration
-			     documentation-string))
-		 (:star form))))
+                 (:star (:or declaration
+                             documentation-string))
+                 (:star form))))
    (:star form))
   :lisp)
 (define-caller-pattern macrolet
   (((:star (name lambda-list
-		 (:star (:or declaration
-			     documentation-string))
-		 (:star form))))
+                 (:star (:or declaration
+                             documentation-string))
+                 (:star form))))
    (:star form))
   :lisp)
 (define-caller-pattern symbol-macrolet
@@ -1805,8 +1805,8 @@ Rooted calling trees:
 (define-caller-pattern case
   (form
    (:star ((:or symbol
-		((:star symbol)))
-	   (:star form))))
+                ((:star symbol)))
+           (:star form))))
   :lisp)
 (define-caller-pattern typecase (form (:star (symbol (:star form))))
   :lisp)
@@ -1820,14 +1820,14 @@ Rooted calling trees:
 (define-caller-pattern loop ((:star form)) :lisp)
 (define-caller-pattern do
   (((:star (:or var
-		(var (:optional form (:optional form)))))) ; init step
+                (var (:optional form (:optional form)))))) ; init step
    (form (:star form)) ; end-test result
    (:star declaration)
-   (:star (:or tag form)))		; statement
+   (:star (:or tag form)))              ; statement
   :lisp)
 (define-caller-pattern do*
   (((:star (:or var
-		(var (:optional form (:optional form))))))
+                (var (:optional form (:optional form))))))
    (form (:star form))
    (:star declaration)
    (:star (:or tag form)))
@@ -1900,15 +1900,15 @@ Rooted calling trees:
 ;;; Destructuring
 (define-caller-pattern destructuring-bind
   (lambda-list form
-	       (:star declaration)
-	       (:star form))
+               (:star declaration)
+               (:star form))
   :lisp2)
 
 ;;; Compiler Macros
 (define-caller-pattern define-compiler-macro
   (name lambda-list
-	(:star (:or declaration documentation-string))
-	(:star form))
+        (:star (:or declaration documentation-string))
+        (:star form))
   :lisp2)
 (define-caller-pattern compiler-macro-function (form) :lisp2)
 (define-caller-pattern compiler-macroexpand (form (:optional :ignore)) :lisp2)
@@ -1972,15 +1972,15 @@ Rooted calling trees:
 (define-caller-pattern unintern (form &optional :ignore) :lisp)
 
 (define-caller-pattern export ((:or symbol ((:star symbol)))
-			       &optional :ignore) :lisp)
+                               &optional :ignore) :lisp)
 (define-caller-pattern unexport ((:or symbol ((:star symbol)))
-			       &optional :ignore) :lisp)
+                               &optional :ignore) :lisp)
 (define-caller-pattern import ((:or symbol ((:star symbol)))
-			       &optional :ignore) :lisp)
+                               &optional :ignore) :lisp)
 (define-caller-pattern shadowing-import ((:or symbol ((:star symbol)))
-			       &optional :ignore) :lisp)
+                               &optional :ignore) :lisp)
 (define-caller-pattern shadow ((:or symbol ((:star symbol)))
-			       &optional :ignore) :lisp)
+                               &optional :ignore) :lisp)
 
 (define-caller-pattern use-package ((:rest :ignore)) :lisp)
 (define-caller-pattern unuse-package ((:rest :ignore)) :lisp)
@@ -2694,19 +2694,19 @@ Rooted calling trees:
 (define-caller-pattern assert
   (form
    (:optional ((:star var))
-	      (:optional form (:star form))))
+              (:optional form (:star form))))
   :lisp)
 (define-caller-pattern etypecase (form (:star (symbol (:star form)))) :lisp)
 (define-caller-pattern ctypecase (form (:star (symbol (:star form)))) :lisp)
 (define-caller-pattern ecase
   (form
    (:star ((:or symbol ((:star symbol)))
-	   (:star form))))
+           (:star form))))
   :lisp)
 (define-caller-pattern ccase
   (form
    (:star ((:or symbol ((:star symbol)))
-	   (:star form))))
+           (:star form))))
   :lisp)
 
 ;;; The Compiler
@@ -2794,15 +2794,15 @@ Rooted calling trees:
 (define-caller-pattern defgeneric (name lambda-list &rest :ignore) :lisp2)
 (define-caller-pattern define-method-combination
   (name lambda-list ((:star :ignore))
-	(:optional ((:eq :arguments) :ignore))
-	(:optional ((:eq :generic-function) :ignore))
-	(:star (:or declaration documentation-string))
-	(:star form))
+        (:optional ((:eq :arguments) :ignore))
+        (:optional ((:eq :generic-function) :ignore))
+        (:star (:or declaration documentation-string))
+        (:star form))
   :lisp2)
 (define-caller-pattern defmethod
   (name (:star symbol) lambda-list
-	(:star (:or declaration documentation-string))
-	(:star form))
+        (:star (:or declaration documentation-string))
+        (:star form))
   :lisp2)
 (define-caller-pattern ensure-generic-function (name &key (:star form)) :lisp2)
 (define-caller-pattern find-class (form &optional form form) :lisp2)
@@ -2856,11 +2856,11 @@ Rooted calling trees:
 (define-caller-pattern signal (form (:star form)) :lisp2)
 (define-variable-pattern *break-on-signals* :lisp2)
 (define-caller-pattern handler-case (form (:star (form ((:optional var))
-						       (:star form))))
+                                                       (:star form))))
   :lisp2)
 (define-caller-pattern ignore-errors ((:star form)) :lisp2)
 (define-caller-pattern handler-bind (((:star (form form)))
-				     (:star form))
+                                     (:star form))
   :lisp2)
 (define-caller-pattern define-condition (name &rest :ignore) :lisp2)
 (define-caller-pattern make-condition (form &rest :ignore) :lisp2)
@@ -2876,8 +2876,8 @@ Rooted calling trees:
   :lisp2)
 (define-caller-pattern with-condition-restarts
   (form form
-	(:star declaration)
-	(:star form))
+        (:star declaration)
+        (:star form))
   :lisp2)
 (define-caller-pattern compute-restarts (&optional form) :lisp2)
 (define-caller-pattern restart-name (form) :lisp2)

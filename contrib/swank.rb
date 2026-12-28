@@ -2,15 +2,15 @@
 #
 # This is my first Ruby program and looks probably rather strange.  Some
 # people write Scheme interpreters when learning new languages, I
-# write swank backends.  
+# write swank backends.
 #
-# Only a few things work.  
+# Only a few things work.
 # 1. Start the server with something like: ruby -r swank -e swank
 # 2. Use M-x slime-connect to establish a connection
 
 require "socket"
 
-def swank(port=4005) 
+def swank(port=4005)
   accept_connections port, false
 end
 
@@ -34,7 +34,7 @@ end
 
 def write_port_file(port, filename)
   File.open(filename, File::CREAT|File::EXCL|File::WRONLY) do |f|
-    f.puts port 
+    f.puts port
   end
 end
 
@@ -52,7 +52,7 @@ def main_loop(io)
 end
 
 class Connection
-  
+
   def initialize(io)
     @io = io
   end
@@ -116,7 +116,7 @@ class Connection
      []]
   end
 
-  def sldb_restarts(exc) 
+  def sldb_restarts(exc)
     [["Quit", "SLIME top-level."]]
   end
 
@@ -138,7 +138,7 @@ class Connection
       [:":error", "no src-loc for frame: #{string}"]
     end
   end
-  
+
 end
 
 $rpc_entries = Hash.new
@@ -161,7 +161,7 @@ $rpc_entries[:"swank:pprint-eval"] = lambda { |string|
   swank_interactive_eval string
 }
 
-$rpc_entries[:"swank:throw-to-toplevel"] = lambda { 
+$rpc_entries[:"swank:throw-to-toplevel"] = lambda {
   throw :swank_top_level
 }
 
@@ -177,7 +177,7 @@ end
 
 #ignored
 $rpc_entries[:"swank:buffer-first-change"] = \
-$rpc_entries[:"swank:operator-arglist"] = lambda do 
+$rpc_entries[:"swank:operator-arglist"] = lambda do
   :nil
 end
 
@@ -240,7 +240,7 @@ class LispReader
   def initialize(io)
     @io = io
   end
-  
+
   def read(allow_consing_dot=false)
     skip_whitespace
     c = @io.getc
@@ -264,7 +264,7 @@ class LispReader
     loop do
       skip_whitespace
       c = @io.readchar
-      if c == ?) 
+      if c == ?)
         break
       else
         @io.ungetc(c)
@@ -281,12 +281,12 @@ class LispReader
 
   def read_string
     string = ""
-    loop do 
+    loop do
       c = @io.getc
-      case c 
-      when ?" 
-        break 
-      when ?\\ 
+      case c
+      when ?"
+        break
+      when ?\\
         c = @io.getc
         case c
         when ?\\, ?" then string << c
@@ -320,7 +320,7 @@ class LispReader
     token = ""
     loop do
       c = @io.getc
-      if c.nil? 
+      if c.nil?
         break
       elsif terminating?(c)
         @io.ungetc(c)
@@ -335,15 +335,15 @@ class LispReader
   def skip_whitespace
     loop do
       c = @io.getc
-      case c 
+      case c
       when ?\s, ?\n, ?\t then next
       when nil then break
       else @io.ungetc(c); break
       end
     end
   end
-  
-  def terminating?(char) 
+
+  def terminating?(char)
     " \n\t()\"'".include?(char)
   end
 
@@ -358,7 +358,7 @@ class StringInputStream
   end
 
   def pos() @pos end
-  
+
   def getc
     if @pos == @max
       nil
@@ -368,18 +368,18 @@ class StringInputStream
       c
     end
   end
-  
+
   def readchar
     getc or raise EOFError.new
   end
 
   def ungetc(c)
-    if @pos > 0 && @string[@pos-1] == c 
+    if @pos > 0 && @string[@pos-1] == c
       @pos -= 1
     else
       raise "Invalid argument: %c [at %d]" % [c, @pos]
     end
   end
-  
+
 end
 

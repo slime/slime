@@ -2,7 +2,7 @@
 ;;
 ;; Author: Luke Gorrie  <luke@synap.se>
 ;;         Edi Weitz  <edi@agharta.de>
-;;         Matthias Koeppe  <mkoeppe@mail.math.uni-magdeburg.de> 
+;;         Matthias Koeppe  <mkoeppe@mail.math.uni-magdeburg.de>
 ;;         Tobias C. Rittweiler <tcr@freebits.de>
 ;;         and others
 ;;
@@ -16,7 +16,7 @@
   (swank-require :swank-util))
 
 (defslimefun completions (string default-package-name)
-  "Return a list of completions for a symbol designator STRING.  
+  "Return a list of completions for a symbol designator STRING.
 
 The result is the list (COMPLETION-SET COMPLETED-PREFIX), where
 COMPLETION-SET is the list of all matching completions, and
@@ -26,8 +26,8 @@ string.
 Simple compound matching is supported on a per-hyphen basis:
 
   (completions \"m-v-\" \"COMMON-LISP\")
-    ==> ((\"multiple-value-bind\" \"multiple-value-call\" 
-          \"multiple-value-list\" \"multiple-value-prog1\" 
+    ==> ((\"multiple-value-bind\" \"multiple-value-call\"
+          \"multiple-value-list\" \"multiple-value-prog1\"
           \"multiple-value-setq\" \"multiple-values-limit\")
          \"multiple-value\")
 
@@ -46,15 +46,15 @@ format. The cases are as follows:
 "
   (multiple-value-bind (name package-name package internal-p)
       (parse-completion-arguments string default-package-name)
-    (let* ((symbol-set  (symbol-completion-set 
-			 name package-name package internal-p
-			 (make-compound-prefix-matcher #\-)))
-	   (package-set (package-completion-set 
-			 name package-name package internal-p
-			 (make-compound-prefix-matcher '(#\. #\-))))
-	   (completion-set
-	    (format-completion-set (nconc symbol-set package-set) 
-				   internal-p package-name)))
+    (let* ((symbol-set  (symbol-completion-set
+                         name package-name package internal-p
+                         (make-compound-prefix-matcher #\-)))
+           (package-set (package-completion-set
+                         name package-name package internal-p
+                         (make-compound-prefix-matcher '(#\. #\-))))
+           (completion-set
+            (format-completion-set (nconc symbol-set package-set)
+                                   internal-p package-name)))
       completion-set)))
 
 
@@ -67,11 +67,11 @@ format. The cases are as follows:
       (mapcar (lambda (s)
                 (cons (funcall converter (symbol-name s))
                       s))
-	      (find-matching-symbols name
-				     package
-				     (and (not internal-p)
-					  package-name)
-				     matchp)))))
+              (find-matching-symbols name
+                                     package
+                                     (and (not internal-p)
+                                          package-name)
+                                     matchp)))))
 
 (defun package-completion-set (name package-name package internal-p matchp)
   (declare (ignore package internal-p))
@@ -79,7 +79,7 @@ format. The cases are as follows:
    (let ((converter (completion-output-package-converter name)))
      (mapcar (lambda (c)
                (cons (funcall converter c) "-------p-"))
-	     (find-matching-packages name matchp)))))
+             (find-matching-packages name matchp)))))
 
 (defun find-matching-symbols (string package external test)
   "Return a list of symbols in PACKAGE matching STRING.
@@ -92,7 +92,7 @@ symbols are returned."
                       (symbol-external-p symbol package))
                   (funcall test string
                            (funcall converter (symbol-name symbol))))))
-      (do-symbols* (symbol package) 
+      (do-symbols* (symbol package)
         (when (symbol-matches-p symbol)
           (push symbol completions))))
     completions))
@@ -105,7 +105,7 @@ TEST is called with two strings."
     (flet ((symbol-matches-p (symbol)
              (funcall test string
                       (funcall converter (symbol-name symbol)))))
-      (dolist (symbol list) 
+      (dolist (symbol list)
         (when (symbol-matches-p symbol)
           (push symbol completions))))
     (remove-duplicates completions)))
@@ -123,8 +123,8 @@ MATCHER is a two-argument predicate."
 
 
 ;; PARSE-COMPLETION-ARGUMENTS return table:
-;; 
-;;  user behaviour |  NAME  | PACKAGE-NAME | PACKAGE 
+;;
+;;  user behaviour |  NAME  | PACKAGE-NAME | PACKAGE
 ;; ----------------+--------+--------------+-----------------------------------
 ;; asdf     [tab]  | "asdf" |     NIL      | #<PACKAGE "DEFAULT-PACKAGE-NAME">
 ;;                 |        |              |      or *BUFFER-PACKAGE*
@@ -132,7 +132,7 @@ MATCHER is a two-argument predicate."
 ;;                 |        |              |
 ;; asdf:foo [tab]  | "foo"  |    "asdf"    | #<PACKAGE "ASDF">
 ;;                 |        |              |
-;; as:fo    [tab]  |  "fo"  |     "as"     | NIL              
+;; as:fo    [tab]  |  "fo"  |     "as"     | NIL
 ;;                 |        |              |
 ;; :        [tab]  |   ""   |      ""      | #<PACKAGE "KEYWORD">
 ;;                 |        |              |
@@ -151,17 +151,17 @@ Return these values:
   (multiple-value-bind (name package-name internal-p)
       (tokenize-symbol string)
     (flet ((default-package ()
-	     (or (guess-package default-package-name) *buffer-package*)))
+             (or (guess-package default-package-name) *buffer-package*)))
       (let ((package (cond
-		       ((not package-name)
-			(default-package))
-		       ((equal package-name "")
-			(guess-package (symbol-name :keyword)))
-		       ((find-locally-nicknamed-package
-			 package-name (default-package)))
-		       (t
-			(guess-package package-name)))))
-	(values name package-name package internal-p)))))
+                       ((not package-name)
+                        (default-package))
+                       ((equal package-name "")
+                        (guess-package (symbol-name :keyword)))
+                       ((find-locally-nicknamed-package
+                         package-name (default-package)))
+                       (t
+                        (guess-package package-name)))))
+        (values name package-name package internal-p)))))
 
 (defun completion-output-case-converter (input &optional with-escaping-p)
   "Return a function to convert strings for the completion output.
@@ -236,19 +236,19 @@ a compound-prefix of `target'.
 
 DELIMITER may be a character, or a list of characters."
   (let ((delimiters (etypecase delimiter
-		      (character (list delimiter))
-		      (cons      (assert (every #'characterp delimiter))
-			         delimiter))))
+                      (character (list delimiter))
+                      (cons      (assert (every #'characterp delimiter))
+                                 delimiter))))
     (lambda (prefix target)
       (declare (type simple-string prefix target))
       (loop with tpos = 0
-	    for ch across prefix
-	    always (and (< tpos (length target))
-			(let ((delimiter (car (member ch delimiters :test test))))
-			  (if delimiter
-			      (setf tpos (position delimiter target :start tpos))
-			      (funcall test ch (aref target tpos)))))
-	    do (incf tpos)))))
+            for ch across prefix
+            always (and (< tpos (length target))
+                        (let ((delimiter (car (member ch delimiters :test test))))
+                          (if delimiter
+                              (setf tpos (position delimiter target :start tpos))
+                              (funcall test ch (aref target tpos)))))
+            do (incf tpos)))))
 
 
 ;;;;; Extending the input string by completion

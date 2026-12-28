@@ -13,7 +13,7 @@
 (defun slime-expand-class-node (widget)
   (or (widget-get widget :args)
       (let ((name (widget-get widget :tag)))
-	(cl-loop for kid in (slime-eval `(swank:mop :subclasses ,name))
+        (cl-loop for kid in (slime-eval `(swank:mop :subclasses ,name))
                  collect `(tree-widget :tag ,kid
                                        :expander slime-expand-class-node
                                        :has-children t)))))
@@ -21,11 +21,11 @@
 (defun slime-browse-classes (name)
   "Read the name of a class and show its subclasses."
   (interactive (list (slime-read-symbol-name "Class Name: ")))
-  (slime-call-with-browser-setup 
+  (slime-call-with-browser-setup
    (slime-buffer-name :browser) (slime-current-package) "Class Browser"
    (lambda ()
-     (widget-create 'tree-widget :tag name 
-                    :expander 'slime-expand-class-node 
+     (widget-create 'tree-widget :tag name
+                    :expander 'slime-expand-class-node
                     :has-echildren t))))
 
 (defvar slime-browser-map nil
@@ -55,7 +55,7 @@
 
 (defun slime-fetch-browsable-xrefs (type name)
   "Return a list ((LABEL DSPEC)).
-LABEL is just a string for display purposes. 
+LABEL is just a string for display purposes.
 DSPEC can be used to expand the node."
   (let ((xrefs '()))
     (cl-loop for (_file . specs) in (slime-eval `(swank:xref ,type ,name)) do
@@ -85,16 +85,16 @@ DSPEC can be used to expand the node."
 
 (defun slime-browse-xrefs (name type)
   "Show the xref graph of a function in a tree widget."
-  (interactive 
+  (interactive
    (list (slime-read-from-minibuffer "Name: "
                                      (slime-symbol-at-point))
          (read (completing-read "Type: " (slime-bogus-completion-alist
                                           '(":callers" ":callees" ":calls"))
                                 nil t ":"))))
-  (slime-call-with-browser-setup 
+  (slime-call-with-browser-setup
    (slime-buffer-name :xref) (slime-current-package) "Xref Browser"
    (lambda ()
-     (widget-create 'tree-widget :tag name :xref-type type :xref-dspec name 
+     (widget-create 'tree-widget :tag name :xref-type type :xref-dspec name
                     :expander 'slime-expand-xrefs :has-echildren t))))
 
 (provide 'slime-xref-browser)

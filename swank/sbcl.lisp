@@ -1003,7 +1003,7 @@ Return NIL if the symbol is unbound."
                    (if (or (boundp symbol) recorded-p)
                        (doc 'variable))))
       (when (fboundp symbol)
-	(maybe-push
+        (maybe-push
          (cond ((macro-function symbol)     :macro)
                ((special-operator-p symbol) :special-operator)
                ((typep (fdefinition symbol) 'generic-function)
@@ -1601,7 +1601,7 @@ stack."
 (defmethod emacs-inspect ((o t))
   (cond ((sb-di::indirect-value-cell-p o)
          (label-value-line* (:value (sb-kernel:value-cell-ref o))))
-	(t
+        (t
          (inspected-parts o))))
 
 (defmethod emacs-inspect ((o function))
@@ -2120,11 +2120,11 @@ stack."
   (set-macro-character #\, (lambda (s c)
                              (declare (ignore c))
                              (let ((n (read-char s)))
-			       (case n
-				 ((#\. #\@))
-				 (t (unread-char n s)))
-			       (list 'comma (read s t nil t))))
-		       t rt))
+                               (case n
+                                 ((#\. #\@))
+                                 (t (unread-char n s)))
+                               (list 'comma (read s t nil t))))
+                       t rt))
 
 #+#.(swank/backend:with-symbol 'unencapsulated-function 'sb-ext)
 (defimplementation unencapsulated-function (function)

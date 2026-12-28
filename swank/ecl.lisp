@@ -79,8 +79,8 @@
 
 (defimplementation create-socket (host port &key backlog)
   (let ((socket (make-instance 'sb-bsd-sockets:inet-socket
-			       :type :stream
-			       :protocol :tcp)))
+                               :type :stream
+                               :protocol :tcp)))
     (setf (sb-bsd-sockets:sockopt-reuse-address socket) t)
     (sb-bsd-sockets:socket-bind socket (resolve-hostname host) port)
     (sb-bsd-sockets:socket-listen socket (or backlog 5))
@@ -413,7 +413,7 @@
     (function (si:compiled-function-name f))))
 
 ;;; Default implementation is fine (CL).
-;;; 
+;;;
 ;;; valid-function-name-p (form)
 
 #+walker
@@ -584,15 +584,15 @@
     (setf frame (si::decode-ihs-env (second frame)))
     (dolist (record (remove-if-not #'consp frame))
       (let* ((record0 (car record))
-	     (record1 (cdr record)))
-	(cond ((or (symbolp record0) (stringp record0))
-	       (setq variables (acons record0 record1 variables)))
-	      ((not (si::fixnump record0))
-	       (push record1 functions))
-	      ((symbolp record1)
-	       (push record1 blocks))
-	      (t
-	       ))))
+             (record1 (cdr record)))
+        (cond ((or (symbolp record0) (stringp record0))
+               (setq variables (acons record0 record1 variables)))
+              ((not (si::fixnump record0))
+               (push record1 functions))
+              ((symbolp record1)
+               (push record1 blocks))
+              (t
+               ))))
     (values functions blocks variables)))
 
 (defimplementation print-frame (frame stream)
@@ -748,7 +748,7 @@
     (error "ECL's source directory ~A does not exist. ~
             You can specify a different location via the environment ~
             variable `ECLSRCDIR'."
-           (namestring (translate-logical-pathname #P"SYS:"))))) 
+           (namestring (translate-logical-pathname #P"SYS:")))))
 
 (defun assert-TAGS-file ()
   (unless (probe-file +TAGS+)
@@ -859,7 +859,7 @@
 ;;;  (:defgeneric NAME)                     ; a generic function with all methods
 ;;;  (:call CALLER CALLEE)                  ; trace calls from CALLER to CALLEE.
 ;;;  (:labels TOPLEVEL LOCAL)
-;;;  (:flet TOPLEVEL LOCAL) 
+;;;  (:flet TOPLEVEL LOCAL)
 ;;;
 ;;;   toggle-trace (spec)
 

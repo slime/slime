@@ -755,9 +755,9 @@ NIL."
                   (valid-function-name-p (car form))
                   (compiler-macro-function (car form) env))))
     (if fun
-	(let ((result (funcall *macroexpand-hook* fun form env)))
+        (let ((result (funcall *macroexpand-hook* fun form env)))
           (values result (not (eq result form))))
-	(values form nil))))
+        (values form nil))))
 
 (definterface compiler-macroexpand (form &optional env)
   "Repetitively call `compiler-macroexpand-1'."
@@ -1358,7 +1358,7 @@ the initial value."
   (set var (eval form)))
 
 
-;;;; Interrupt handling 
+;;;; Interrupt handling
 
 ;; Usually we'd like to enter the debugger when an interrupt happens.
 ;; But for some operations, in particular send&receive, it's crucial

@@ -8,9 +8,9 @@
 (defpackage swank-macrostep
   (:use cl swank)
   (:import-from swank
-		#:*macroexpand-printer-bindings*
+                #:*macroexpand-printer-bindings*
                 #:with-buffer-syntax
-		#:with-bindings
+                #:with-bindings
                 #:to-string
                 #:macroexpand-all
                 #:compiler-macroexpand-1
@@ -25,16 +25,16 @@
   (with-buffer-syntax ()
     (let ((form (read-from-string string)))
       (multiple-value-bind (expansion error-message)
-	  (expand-form-once form compiler-macros? context)
-	(if error-message
+          (expand-form-once form compiler-macros? context)
+        (if error-message
             `(:error ,error-message)
-	    (multiple-value-bind (macros compiler-macros)
-		(collect-macro-forms-in-context expansion context)
-	      (let* ((all-macros (append macros compiler-macros))
-		     (pretty-expansion (pprint-to-string expansion))
-		     (positions (collect-form-positions expansion
-							pretty-expansion
-							all-macros))
+            (multiple-value-bind (macros compiler-macros)
+                (collect-macro-forms-in-context expansion context)
+              (let* ((all-macros (append macros compiler-macros))
+                     (pretty-expansion (pprint-to-string expansion))
+                     (positions (collect-form-positions expansion
+                                                        pretty-expansion
+                                                        all-macros))
                      (subform-info
                       (loop
                          for form in all-macros
@@ -48,20 +48,20 @@
                                    (list op-name
                                          op-type
                                          start)))))
-		`(:ok ,pretty-expansion ,subform-info))))))))
+                `(:ok ,pretty-expansion ,subform-info))))))))
 
 (defun expand-form-once (form compiler-macros? context)
   (multiple-value-bind (expansion expanded?)
       (macroexpand-1-in-context form context)
     (if expanded?
-	(values expansion nil)
-	(if (not compiler-macros?)
-	    (values nil "Not a macro form")
-	    (multiple-value-bind (expansion expanded?)
-		(compiler-macroexpand-1 form)
-	      (if expanded?
-		  (values expansion nil)
-		  (values nil "Not a macro or compiler-macro form")))))))
+        (values expansion nil)
+        (if (not compiler-macros?)
+            (values nil "Not a macro form")
+            (multiple-value-bind (expansion expanded?)
+                (compiler-macroexpand-1 form)
+              (if expanded?
+                  (values expansion nil)
+                  (values nil "Not a macro or compiler-macro form")))))))
 
 (defslimefun macro-form-p (string compiler-macros? context)
   (with-buffer-syntax ()

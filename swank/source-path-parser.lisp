@@ -40,7 +40,7 @@
 ;; Some test to ensure the required conformance
 (let ((rt (copy-readtable nil)))
   (assert (or (not (get-macro-character #\space rt))
-	      (nth-value 1 (get-macro-character #\space rt))))
+              (nth-value 1 (get-macro-character #\space rt))))
   (assert (not (get-macro-character #\\ rt))))
 
 (eval-when (:compile-toplevel)
@@ -62,11 +62,11 @@ additionally stores the result together with the stream positions
 before and after of calling FN in the hashtable SOURCE-MAP."
   (lambda (stream char)
     (let ((start (1- (file-position stream)))
-	  (values (multiple-value-list (funcall fn stream char)))
-	  (end (file-position stream)))
+          (values (multiple-value-list (funcall fn stream char)))
+          (end (file-position stream)))
       #+(or)
       (format t "[~D \"~{~A~^, ~}\" ~D ~D ~S]~%"
-	      start values end (char-code char) char)
+              start values end (char-code char) char)
       (when values
         (destructuring-bind (&optional existing-start &rest existing-end)
             (car (gethash (car values) source-map))
@@ -85,18 +85,18 @@ before and after of calling FN in the hashtable SOURCE-MAP."
   "Return a source position recording copy of READTABLE.
 The source locations are stored in SOURCE-MAP."
   (flet ((install-special-sharpdot-reader (rt)
-	   (let ((fun (ignore-errors
-		       (get-dispatch-macro-character #\# #\. rt))))
-	     (when fun
-	       (let ((wrapper (make-sharpdot-reader fun)))
-		 (set-dispatch-macro-character #\# #\. wrapper rt)))))
-	 (install-wrappers (rt)
-	   (dotimes (code 128)
-	     (let ((char (code-char code)))
-	       (multiple-value-bind (fun nt) (get-macro-character char rt)
-		 (when fun
-		   (let ((wrapper (make-source-recorder fun source-map)))
-		     (set-macro-character char wrapper nt rt))))))))
+           (let ((fun (ignore-errors
+                       (get-dispatch-macro-character #\# #\. rt))))
+             (when fun
+               (let ((wrapper (make-sharpdot-reader fun)))
+                 (set-dispatch-macro-character #\# #\. wrapper rt)))))
+         (install-wrappers (rt)
+           (dotimes (code 128)
+             (let ((char (code-char code)))
+               (multiple-value-bind (fun nt) (get-macro-character char rt)
+                 (when fun
+                   (let ((wrapper (make-source-recorder fun source-map)))
+                     (set-macro-character char wrapper nt rt))))))))
     (let ((rt (copy-readtable readtable)))
       (install-special-sharpdot-reader rt)
       (swank/backend:install-special-backquote-readers rt)
@@ -112,10 +112,10 @@ Return the object together with a hashtable that maps
 subexpressions of the object to stream positions."
   (let* ((source-map (make-hash-table :test #'eq))
          (*readtable* (make-source-recording-readtable *readtable* source-map))
-	 (*read-suppress* nil)
-	 (start (file-position stream))
-	 (form (ignore-errors (read stream)))
-	 (end (file-position stream)))
+         (*read-suppress* nil)
+         (start (file-position stream))
+         (form (ignore-errors (read stream)))
+         (end (file-position stream)))
     ;; ensure that at least FORM is in the source-map
     (unless (gethash form source-map)
       (push (cons start end) (gethash form source-map)))
@@ -124,8 +124,8 @@ subexpressions of the object to stream positions."
 (defun starts-with-p (string prefix)
   (declare (type string string prefix))
   (not (mismatch string prefix
-		 :end1 (min (length string) (length prefix))
-		 :test #'char-equal)))
+                 :end1 (min (length string) (length prefix))
+                 :test #'char-equal)))
 
 (defun extract-package (line)
   (declare (type string line))
@@ -154,15 +154,15 @@ subexpressions of the object to stream positions."
 ;; swank::guess-buffer-readtable from here.
 (defun guess-reader-state (stream)
   (let* ((point (file-position stream))
-	 (pkg *package*))
+         (pkg *package*))
     (file-position stream 0)
     (loop for line = (read-line stream nil nil) do
-	  (when (not line) (return))
-	  (when (or (starts-with-p line "(in-package ")
-		    (starts-with-p line "(cl:in-package "))
-	    (let ((p (extract-package line)))
-	      (when p (setf pkg p)))
-	    (return)))
+          (when (not line) (return))
+          (when (or (starts-with-p line "(in-package ")
+                    (starts-with-p line "(cl:in-package "))
+            (let ((p (extract-package line)))
+              (when p (setf pkg p)))
+            (return)))
     (file-position stream point)
     (values (readtable-for-package pkg) pkg)))
 
@@ -230,11 +230,11 @@ subforms along the path are considered and the start and end position
 of the deepest (i.e. smallest) possible form is returned."
   ;; compute all subforms along path
   (let ((forms (loop for i in path
-		     for f = form then (if (sexp-in-bounds-p f i)
-					   (sexp-ref f i))
-		     collect f)))
+                     for f = form then (if (sexp-in-bounds-p f i)
+                                           (sexp-ref f i))
+                     collect f)))
     ;; select the first subform present in source-map
     (loop for form in (nreverse forms)
-	  for ((start . end) . rest) = (gethash form source-map)
-	  when (and start end (not rest))
-	  return (return (values start end)))))
+          for ((start . end) . rest) = (gethash form source-map)
+          when (and start end (not rest))
+          return (return (values start end)))))

@@ -41,8 +41,8 @@
 ;; used also in slime-c-p-c.el.
 (defun slime-retrieve-arglist (name)
   (let ((name (cl-etypecase name
-		(string name)
-		(symbol (symbol-name name)))))
+                (string name)
+                (symbol (symbol-name name)))))
     (car (slime-eval `(swank:autodoc '(,name ,slime-cursor-marker))))))
 
 (defun slime-autodoc-manually ()
@@ -50,7 +50,7 @@
   (interactive)
   (let ((doc (slime-autodoc t)))
     (cond (doc (eldoc-message doc))
-	  (t (eldoc-message nil)))))
+          (t (eldoc-message nil)))))
 
 ;; Must call eldoc-add-command otherwise (eldoc-display-message-p)
 ;; returns nil and eldoc clears the echo area instead.
@@ -91,7 +91,7 @@
 (defun slime-autodoc--format (doc multilinep)
   (let ((doc (slime-autodoc--fontify doc)))
     (cond (multilinep doc)
-	  (t (slime-oneliner (slime-autodoc--canonicalize-whitespace doc))))))
+          (t (slime-oneliner (slime-autodoc--canonicalize-whitespace doc))))))
 
 (defun slime-autodoc--fontify (string)
   "Fontify STRING as `font-lock-mode' does in Lisp mode."
@@ -110,7 +110,7 @@
       (let ((highlight (match-string 1)))
         ;; Can't use (replace-match highlight) here -- broken in Emacs 21
         (delete-region (match-beginning 0) (match-end 0))
-	(slime-insert-propertized '(face eldoc-highlight-function-argument) highlight)))
+        (slime-insert-propertized '(face eldoc-highlight-function-argument) highlight)))
     (buffer-substring (point-min) (point-max))))
 
 (define-obsolete-function-alias 'slime-fontify-string
@@ -126,15 +126,15 @@ If it's not in the cache, the cache will be updated asynchronously."
   (save-excursion
     (save-match-data
       (let ((context (slime-autodoc--parse-context)))
-	(when context
-	  (let* ((cached (slime-autodoc--cache-get context))
-		 (multilinep (or force-multiline
-				 eldoc-echo-area-use-multiline-p)))
-	    (cond (cached (slime-autodoc--format cached multilinep))
-		  (t
-		   (when (slime-background-activities-enabled-p)
-		     (slime-autodoc--async context multilinep))
-		   nil))))))))
+        (when context
+          (let* ((cached (slime-autodoc--cache-get context))
+                 (multilinep (or force-multiline
+                                 eldoc-echo-area-use-multiline-p)))
+            (cond (cached (slime-autodoc--format cached multilinep))
+                  (t
+                   (when (slime-background-activities-enabled-p)
+                     (slime-autodoc--async context multilinep))
+                   nil))))))))
 
 ;; Return the context around point that can be passed to
 ;; swank:autodoc.  nil is returned if nothing reasonable could be
@@ -142,29 +142,29 @@ If it's not in the cache, the cache will be updated asynchronously."
 (defun slime-autodoc--parse-context ()
   (and (slime-autodoc--parsing-safe-p)
        (let ((levels slime-autodoc-accuracy-depth))
-	 (slime-parse-form-upto-point levels))))
+         (slime-parse-form-upto-point levels))))
 
 (defun slime-autodoc--parsing-safe-p ()
   (cond ((fboundp 'slime-repl-inside-string-or-comment-p)
-	 (not (slime-repl-inside-string-or-comment-p)))
-	(t
-	 (not (slime-inside-string-or-comment-p)))))
+         (not (slime-repl-inside-string-or-comment-p)))
+        (t
+         (not (slime-inside-string-or-comment-p)))))
 
 (defun slime-autodoc--async (context multilinep)
   (slime-eval-async
    `(swank:autodoc ',context
-		   :print-right-margin ,(window-width (minibuffer-window)))
+                   :print-right-margin ,(window-width (minibuffer-window)))
    (slime-curry #'slime-autodoc--async% context multilinep)))
 
 (defun slime-autodoc--async% (context multilinep doc)
   (cl-destructuring-bind (doc &optional cache-p) doc
     (unless (eq doc :not-available)
       (when cache-p
-	(slime-autodoc--cache-put context doc))
+        (slime-autodoc--cache-put context doc))
       ;; Now that we've got our information,
       ;; get it to the user ASAP.
       (when (eldoc-display-message-p)
-	(eldoc-message (slime-autodoc--format doc multilinep))))))
+        (eldoc-message (slime-autodoc--format doc multilinep))))))
 
 
 ;;; Minor mode definition
@@ -179,9 +179,9 @@ If it's not in the cache, the cache will be updated asynchronously."
   "Toggle echo area display of Lisp objects at point."
   :lighter slime-autodoc-mode-string
   :keymap (let ((prefix (slime-autodoc--doc-map-prefix)))
-	    `((,(concat prefix "A") . slime-autodoc-manually)
-	      (,(concat prefix (kbd "C-A")) . slime-autodoc-manually)
-	      (,(kbd "SPC") . slime-autodoc-space)))
+            `((,(concat prefix "A") . slime-autodoc-manually)
+              (,(concat prefix (kbd "C-A")) . slime-autodoc-manually)
+              (,(kbd "SPC") . slime-autodoc-space)))
   (cond
    (slime-autodoc-mode
     (set (make-local-variable 'eldoc-minor-mode-string) nil)
@@ -217,7 +217,7 @@ If it's not in the cache, the cache will be updated asynchronously."
   (dolist (b (buffer-list))
     (with-current-buffer b
       (when slime-mode
-	(slime-autodoc--on)))))
+        (slime-autodoc--on)))))
 
 (defun slime-autodoc--disable ()
   (dolist (h slime-autodoc--relevant-hooks)
@@ -225,6 +225,6 @@ If it's not in the cache, the cache will be updated asynchronously."
   (dolist (b (buffer-list))
     (with-current-buffer b
       (when slime-autodoc-mode
-	(slime-autodoc--off)))))
+        (slime-autodoc--off)))))
 
 (provide 'slime-autodoc)

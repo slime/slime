@@ -49,25 +49,25 @@
     (let (- values)
       (loop
        (let ((form (read stream nil stream)))
-	 (when (eq form stream)
-	   (fresh-line)
-	   (finish-output)
-	   (return (values values -)))
-	 (setq - form)
-	 (if *slime-repl-eval-hooks*
-	     (setq values (run-repl-eval-hooks form))
-	     (setq values (multiple-value-list (eval form))))
-	 (finish-output))))))
+         (when (eq form stream)
+           (fresh-line)
+           (finish-output)
+           (return (values values -)))
+         (setq - form)
+         (if *slime-repl-eval-hooks*
+             (setq values (run-repl-eval-hooks form))
+             (setq values (multiple-value-list (eval form))))
+         (finish-output))))))
 
 (defun run-repl-eval-hooks (form)
   (loop for hook in *slime-repl-eval-hooks*
-	for res =  (catch *slime-repl-eval-hook-pass*
-		     (multiple-value-list (funcall hook form)))
-	until (not (eq res *slime-repl-eval-hook-pass*))
-	finally (return
-		  (if (eq res *slime-repl-eval-hook-pass*)
-		      (multiple-value-list (eval form))
-		      res))))
+        for res =  (catch *slime-repl-eval-hook-pass*
+                     (multiple-value-list (funcall hook form)))
+        until (not (eq res *slime-repl-eval-hook-pass*))
+        finally (return
+                  (if (eq res *slime-repl-eval-hook-pass*)
+                      (multiple-value-list (eval form))
+                      res))))
 
 (defun %listener-eval (string)
   (clear-user-input)
@@ -75,15 +75,15 @@
     (swank-repl::track-package
      (lambda ()
        (let ((*slime-repl-suppress-output* :unset)
-	     (*slime-repl-advance-history* :unset))
-	 (multiple-value-bind (values last-form) (%eval-region string)
-	   (unless (or (and (eq values nil) (eq last-form nil))
-		       (eq *slime-repl-advance-history* nil))
-	     (setq *** **  ** *  * (car values)
-		   /// //  // /  / values))
-	   (setq +++ ++  ++ +  + last-form)
-	   (unless (eq *slime-repl-suppress-output* t)
-	     (funcall swank-repl::*send-repl-results-function* values)))))))
+             (*slime-repl-advance-history* :unset))
+         (multiple-value-bind (values last-form) (%eval-region string)
+           (unless (or (and (eq values nil) (eq last-form nil))
+                       (eq *slime-repl-advance-history* nil))
+             (setq *** **  ** *  * (car values)
+                   /// //  // /  / values))
+           (setq +++ ++  ++ +  + last-form)
+           (unless (eq *slime-repl-suppress-output* t)
+             (funcall swank-repl::*send-repl-results-function* values)))))))
   nil)
 
 (setq swank-repl::*listener-eval-function* '%listener-eval)

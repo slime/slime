@@ -16,20 +16,20 @@
 
 (defslimefun add (datum)
   (let ((value (dcase datum
-		 ((:string string package)
-		  (with-buffer-syntax (package)
-		    (eval (read-from-string string))))
-		 ((:inspector part) 
-		  (swank:inspector-nth-part part))
-		 ((:sldb frame var)
-		  (swank/backend:frame-var-value frame var)))))
+                 ((:string string package)
+                  (with-buffer-syntax (package)
+                    (eval (read-from-string string))))
+                 ((:inspector part)
+                  (swank:inspector-nth-part part))
+                 ((:sldb frame var)
+                  (swank/backend:frame-var-value frame var)))))
     (clipboard-add value)
     (format nil "Added: ~a"
-	    (entry-to-string (1- (length (clipboard-entries *clipboard*)))))))
+            (entry-to-string (1- (length (clipboard-entries *clipboard*)))))))
 
 (defslimefun entries ()
   (loop for (ref . value) in (clipboard-entries *clipboard*)
-	collect `(,ref . ,(to-line value))))
+        collect `(,ref . ,(to-line value))))
 
 (defslimefun delete-entry (entry)
   (let ((msg (format nil "Deleted: ~a" (entry-to-string entry))))
@@ -42,23 +42,23 @@
 
 (defun clipboard-add (value)
   (setf (clipboard-entries *clipboard*)
-	(append (clipboard-entries *clipboard*) 
-		(list (cons (incf (clipboard-counter *clipboard*))
-			    value)))))
+        (append (clipboard-entries *clipboard*)
+                (list (cons (incf (clipboard-counter *clipboard*))
+                            value)))))
 
 (defun clipboard-ref (ref)
   (let ((tail (member ref (clipboard-entries *clipboard*) :key #'car)))
     (cond (tail (cdr (car tail)))
-	  (t (error "Invalid clipboard ref: ~s" ref)))))
+          (t (error "Invalid clipboard ref: ~s" ref)))))
 
 (defun clipboard-entry (entry)
   (elt (clipboard-entries *clipboard*) entry))
 
 (defun clipboard-delete-entry (index)
   (let* ((list (clipboard-entries *clipboard*))
-	 (tail (nthcdr index list)))
+         (tail (nthcdr index list)))
     (setf (clipboard-entries *clipboard*)
-	  (append (ldiff list tail) (cdr tail)))))
+          (append (ldiff list tail) (cdr tail)))))
 
 (defun entry-to-string (entry)
   (destructuring-bind (ref . value) (clipboard-entry entry)

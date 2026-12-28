@@ -5,7 +5,7 @@
 ;;
 ;;; Installation:
 ;;
-;; Add something like this to your .emacs: 
+;; Add something like this to your .emacs:
 ;;
 ;;   (add-to-list 'load-path "<directory-of-this-file>")
 ;;   (add-hook 'slime-load-hook (lambda () (require 'inferior-slime)))
@@ -72,20 +72,20 @@ A prefix argument disables this behaviour."
 (defun inferior-slime-change-directory (directory)
   "Set default-directory in the *inferior-lisp* buffer to DIRECTORY."
   (let* ((proc (slime-process))
-	 (buffer (and proc (process-buffer proc))))
-    (when buffer 
+         (buffer (and proc (process-buffer proc))))
+    (when buffer
       (with-current-buffer buffer
-	(cd-absolute directory)))))
+        (cd-absolute directory)))))
 
 (defun inferior-slime-init-keymap ()
   (let ((map inferior-slime-mode-map))
     (set-keymap-parent map slime-parent-map)
     (slime-define-keys map
-      ([return]			'inferior-slime-return)
-      ([(control return)]	'inferior-slime-closing-return)
-      ([(meta control ?m)]	'inferior-slime-closing-return)
-      ;;("\t"			'slime-indent-and-complete-symbol)
-      (" "			'slime-space))))
+      ([return]                 'inferior-slime-return)
+      ([(control return)]       'inferior-slime-closing-return)
+      ([(meta control ?m)]      'inferior-slime-closing-return)
+      ;;("\t"                   'slime-indent-and-complete-symbol)
+      (" "                      'slime-space))))
 
 (inferior-slime-init-keymap)
 
@@ -97,7 +97,7 @@ A prefix argument disables this behaviour."
 
 (defun inferior-slime-show-transcript (string)
   (remove-hook 'comint-output-filter-functions
-	       'inferior-slime-show-transcript t)
+               'inferior-slime-show-transcript t)
   (with-current-buffer (process-buffer (slime-inferior-process))
     (let ((window (display-buffer (current-buffer) t)))
       (set-window-point window (point-max)))))
@@ -106,20 +106,20 @@ A prefix argument disables this behaviour."
   (let ((proc (slime-inferior-process)))
     (when proc
       (with-current-buffer (process-buffer proc)
-	(add-hook 'comint-output-filter-functions 
-		  'inferior-slime-show-transcript
-		  nil t)))))
+        (add-hook 'comint-output-filter-functions
+                  'inferior-slime-show-transcript
+                  nil t)))))
 
 (defun inferior-slime-stop-transcript ()
   (let ((proc (slime-inferior-process)))
     (when proc
       (with-current-buffer (process-buffer (slime-inferior-process))
-	(run-with-timer 0.2 nil 
-			(lambda (buffer) 
-			  (with-current-buffer buffer
-			    (remove-hook 'comint-output-filter-functions
-					 'inferior-slime-show-transcript t)))
-			(current-buffer))))))
+        (run-with-timer 0.2 nil
+                        (lambda (buffer)
+                          (with-current-buffer buffer
+                            (remove-hook 'comint-output-filter-functions
+                                         'inferior-slime-show-transcript t)))
+                        (current-buffer))))))
 
 (defun inferior-slime-init ()
   (add-hook 'slime-inferior-process-start-hook 'inferior-slime-hook-function)

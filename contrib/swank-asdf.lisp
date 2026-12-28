@@ -398,10 +398,10 @@ AND in its source-registry. (legacy name)"
                  (c (pathname-name pathname)))))
      (asdf:ensure-source-registry)
      (if (or #+asdf3 t
-	           #-asdf3 (asdf:version-satisfies (asdf:asdf-version) "2.15"))
+                   #-asdf3 (asdf:version-satisfies (asdf:asdf-version) "2.15"))
          (loop :for k :being :the :hash-keys :of asdf::*source-registry*
-		           :do (c k))
-	       #-asdf3
+                           :do (c k))
+               #-asdf3
          (dolist (entry (asdf::flatten-source-registry))
            (destructuring-bind (directory &key recurse exclude) entry
              (register-asd-directory

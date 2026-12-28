@@ -184,7 +184,7 @@ values: a documentation string and a boolean cache flag.")
 ;; This is a wrapper object around anything that came from Slime and
 ;; could not reliably be read.
 (defstruct (arglist-dummy
-	     (:conc-name #:arglist-dummy.)
+             (:conc-name #:arglist-dummy.)
              (:constructor make-arglist-dummy (string-representation)))
   string-representation)
 
@@ -198,16 +198,16 @@ values: a documentation string and a boolean cache flag.")
 
 (defmacro do-decoded-arglist (decoded-arglist &body clauses)
   (assert (loop for clause in clauses
-		thereis (member (car clause) +lambda-list-keywords+)))
+                thereis (member (car clause) +lambda-list-keywords+)))
   (flet ((parse-clauses (clauses)
-	   (let* ((size    (length +lambda-list-keywords+))
-		  (initial (make-hash-table :test #'eq :size size))
-		  (main    (make-hash-table :test #'eq :size size))
-		  (final   (make-hash-table :test #'eq :size size)))
-	     (loop for clause in clauses
-		   for lambda-list-keyword = (first clause)
-		   for clause-parameter    = (second clause)
-		   do
+           (let* ((size    (length +lambda-list-keywords+))
+                  (initial (make-hash-table :test #'eq :size size))
+                  (main    (make-hash-table :test #'eq :size size))
+                  (final   (make-hash-table :test #'eq :size size)))
+             (loop for clause in clauses
+                   for lambda-list-keyword = (first clause)
+                   for clause-parameter    = (second clause)
+                   do
                    (case clause-parameter
                      (:initially
                       (setf (gethash lambda-list-keyword initial) clause))
@@ -215,48 +215,48 @@ values: a documentation string and a boolean cache flag.")
                       (setf (gethash lambda-list-keyword final) clause))
                      (t
                       (setf (gethash lambda-list-keyword main) clause)))
-		   finally
+                   finally
                    (return (values initial main final)))))
-	 (generate-main-clause (clause arglist)
-	   (dcase clause
+         (generate-main-clause (clause arglist)
+           (dcase clause
              ((&provided (&optional arg) . body)
               (let ((gensym (gensym "PROVIDED-ARG+")))
-		`(dolist (,gensym (arglist.provided-args ,arglist))
-		   (declare (ignorable ,gensym))
-		   (let (,@(when arg `((,arg ,gensym))))
-		     ,@body))))
-	     ((&required (&optional arg) . body)
-	      (let ((gensym (gensym "REQUIRED-ARG+")))
-		`(dolist (,gensym (arglist.required-args ,arglist))
-		   (declare (ignorable ,gensym))
-		   (let (,@(when arg `((,arg ,gensym))))
-		     ,@body))))
-	     ((&optional (&optional arg init) . body)
-	      (let ((optarg (gensym "OPTIONAL-ARG+")))
-		`(dolist (,optarg (arglist.optional-args ,arglist))
-		   (declare (ignorable ,optarg))
-		   (let (,@(when arg
+                `(dolist (,gensym (arglist.provided-args ,arglist))
+                   (declare (ignorable ,gensym))
+                   (let (,@(when arg `((,arg ,gensym))))
+                     ,@body))))
+             ((&required (&optional arg) . body)
+              (let ((gensym (gensym "REQUIRED-ARG+")))
+                `(dolist (,gensym (arglist.required-args ,arglist))
+                   (declare (ignorable ,gensym))
+                   (let (,@(when arg `((,arg ,gensym))))
+                     ,@body))))
+             ((&optional (&optional arg init) . body)
+              (let ((optarg (gensym "OPTIONAL-ARG+")))
+                `(dolist (,optarg (arglist.optional-args ,arglist))
+                   (declare (ignorable ,optarg))
+                   (let (,@(when arg
                              `((,arg (optional-arg.arg-name ,optarg))))
-			 ,@(when init
+                         ,@(when init
                              `((,init (optional-arg.default-arg ,optarg)))))
-		     ,@body))))
-	     ((&key (&optional keyword arg init) . body)
-	      (let ((keyarg (gensym "KEY-ARG+")))
-		`(dolist (,keyarg (arglist.keyword-args ,arglist))
-		   (declare (ignorable ,keyarg))
-		   (let (,@(when keyword
+                     ,@body))))
+             ((&key (&optional keyword arg init) . body)
+              (let ((keyarg (gensym "KEY-ARG+")))
+                `(dolist (,keyarg (arglist.keyword-args ,arglist))
+                   (declare (ignorable ,keyarg))
+                   (let (,@(when keyword
                              `((,keyword (keyword-arg.keyword ,keyarg))))
-			 ,@(when arg
+                         ,@(when arg
                              `((,arg (keyword-arg.arg-name ,keyarg))))
-			 ,@(when init
+                         ,@(when init
                              `((,init (keyword-arg.default-arg ,keyarg)))))
-		     ,@body))))
-	     ((&rest (&optional arg body-p) . body)
-	      `(when (arglist.rest ,arglist)
-		 (let (,@(when arg    `((,arg (arglist.rest ,arglist))))
-		       ,@(when body-p `((,body-p (arglist.body-p ,arglist)))))
-		   ,@body)))
-	     ((&any (&optional arg) . body)
+                     ,@body))))
+             ((&rest (&optional arg body-p) . body)
+              `(when (arglist.rest ,arglist)
+                 (let (,@(when arg    `((,arg (arglist.rest ,arglist))))
+                       ,@(when body-p `((,body-p (arglist.body-p ,arglist)))))
+                   ,@body)))
+             ((&any (&optional arg) . body)
               (let ((gensym (gensym "REQUIRED-ARG+")))
                 `(dolist (,gensym (arglist.any-args ,arglist))
                     (declare (ignorable ,gensym))
@@ -264,16 +264,16 @@ values: a documentation string and a boolean cache flag.")
                       ,@body)))))))
     (let ((arglist (gensym "DECODED-ARGLIST+")))
       (multiple-value-bind (initially-clauses main-clauses finally-clauses)
-	  (parse-clauses clauses)
-	`(let ((,arglist ,decoded-arglist))
-	   (block do-decoded-arglist
-	     ,@(loop for keyword in '(&provided &required
+          (parse-clauses clauses)
+        `(let ((,arglist ,decoded-arglist))
+           (block do-decoded-arglist
+             ,@(loop for keyword in '(&provided &required
                                       &optional &rest &key &any)
-		     append (cddr (gethash keyword initially-clauses))
-		     collect (let ((clause (gethash keyword main-clauses)))
-			       (when clause
+                     append (cddr (gethash keyword initially-clauses))
+                     collect (let ((clause (gethash keyword main-clauses)))
+                               (when clause
                                  (generate-main-clause clause arglist)))
-		     append (cddr (gethash keyword finally-clauses)))))))))
+                     append (cddr (gethash keyword finally-clauses)))))))))
 
 ;;;; Arglist Printing
 
@@ -668,21 +668,21 @@ Return an OPTIONAL-ARG structure."
 As a secondary value, return whether &allow-other-keys appears."
   (let ((decoded-arglist (decode-arglist lambda-list)))
     (values (arglist.keyword-args decoded-arglist)
-	    (arglist.allow-other-keys-p decoded-arglist))))
+            (arglist.allow-other-keys-p decoded-arglist))))
 
 
 (defun methods-keywords (methods)
   "Collect all keywords in the arglists of METHODS.
 As a secondary value, return whether &allow-other-keys appears somewhere."
   (let ((keywords '())
-	(allow-other-keys nil))
+        (allow-other-keys nil))
     (dolist (method methods)
       (multiple-value-bind (kw aok)
-	  (arglist-keywords
-	   (swank-mop:method-lambda-list method))
-	(setq keywords (remove-duplicates (append keywords kw)
+          (arglist-keywords
+           (swank-mop:method-lambda-list method))
+        (setq keywords (remove-duplicates (append keywords kw)
                                           :key #'keyword-arg.keyword)
-	      allow-other-keys (or allow-other-keys aok))))
+              allow-other-keys (or allow-other-keys aok))))
     (values keywords allow-other-keys)))
 
 (defun generic-function-keywords (generic-function)
@@ -737,19 +737,19 @@ reference packages."
     ;; Walk the package dependency graph breadth-fist, and fill
     ;; PACKAGE-USE-TABLE accordingly.
     (loop with queue = (copy-list reference-packages)
-	  with bfn   = 0		; Breadth-First Number
-	  for p      = (pop queue)
-	  unless (gethash p package-use-table)
-	    do      (setf (gethash p package-use-table) (shiftf bfn (1+ bfn)))
-	    and do  (setf queue (nconc queue (copy-list (package-use-list p))))
-	  while queue)
+          with bfn   = 0                ; Breadth-First Number
+          for p      = (pop queue)
+          unless (gethash p package-use-table)
+            do      (setf (gethash p package-use-table) (shiftf bfn (1+ bfn)))
+            and do  (setf queue (nconc queue (copy-list (package-use-list p))))
+          while queue)
     #'(lambda (p1 p2)
-	(let ((bfn1 (gethash p1 package-use-table))
-	      (bfn2 (gethash p2 package-use-table)))
-	  (cond ((and bfn1 bfn2) (<= bfn1 bfn2))
-		(bfn1            bfn1)
-		(bfn2            nil)	; p2 is used, p1 not
-		(t (string<= (package-name p1) (package-name p2))))))))
+        (let ((bfn1 (gethash p1 package-use-table))
+              (bfn2 (gethash p2 package-use-table)))
+          (cond ((and bfn1 bfn2) (<= bfn1 bfn2))
+                (bfn1            bfn1)
+                (bfn2            nil)   ; p2 is used, p1 not
+                (t (string<= (package-name p1) (package-name p2))))))))
 
 (defun sort-extra-keywords (kwds)
   (stable-sort kwds (make-package-comparator (list keyword-package *package*))
@@ -992,9 +992,9 @@ If the arglist is not available, return :NOT-AVAILABLE."))
 (defun delete-given-args (decoded-arglist args)
   "Delete given ARGS from DECODED-ARGLIST."
   (macrolet ((pop-or-return (list)
-	       `(if (null ,list)
-		    (return-from do-decoded-arglist)
-		    (pop ,list))))
+               `(if (null ,list)
+                    (return-from do-decoded-arglist)
+                    (pop ,list))))
     (do-decoded-arglist decoded-arglist
       (&provided ()
        (assert (eq (pop-or-return args)
@@ -1009,10 +1009,10 @@ If the arglist is not available, return :NOT-AVAILABLE."))
        ;; N.b. we consider a keyword to be given only when the keyword
        ;; _and_ a value has been given for it.
        (loop for (key value) on args by #'cddr
-	     when (and (eq keyword key) value)
-	       do (setf (arglist.keyword-args decoded-arglist)
-			(remove keyword (arglist.keyword-args decoded-arglist)
-				:key #'keyword-arg.keyword))))))
+             when (and (eq keyword key) value)
+               do (setf (arglist.keyword-args decoded-arglist)
+                        (remove keyword (arglist.keyword-args decoded-arglist)
+                                :key #'keyword-arg.keyword))))))
   decoded-arglist)
 
 (defun remove-given-args (decoded-arglist args)
@@ -1581,7 +1581,7 @@ ARGLIST-DUMMY is returned instead, which works as a placeholder
 datum for subsequent logics to rely on."
   (let* ((string  (string-left-trim '(#\Space #\Tab #\Newline) string))
          (length  (length string))
-	 (type    (cond ((zerop length) nil)
+         (type    (cond ((zerop length) nil)
                         ((eql (aref string 0) #\')
                          :quoted-symbol)
                         ((search "#'" string :end2 (min length 2))
@@ -1592,7 +1592,7 @@ datum for subsequent logics to rely on."
                         (t
                          :symbol))))
     (multiple-value-bind (symbol found?)
-	(case type
+        (case type
           (:symbol             (parse-symbol string))
           (:quoted-symbol      (parse-symbol (subseq string 1)))
           (:sharpquoted-symbol (parse-symbol (subseq string 2)))
@@ -1606,7 +1606,7 @@ datum for subsequent logics to rely on."
             (:string             (if (> length 1)
                                      (subseq string 1 (1- length))
                                      string)))
-	  (make-arglist-dummy string)))))
+          (make-arglist-dummy string)))))
 
 (defun test-print-arglist ()
   (flet ((test (arglist &rest strings)
@@ -1633,7 +1633,7 @@ datum for subsequent logics to rely on."
      '(eval-when (&any :compile-toplevel :load-toplevel :execute) &body body)
      "(eval-when (&any :compile-toplevel :load-toplevel :execute) &body body)")
     (test '(declare (optimize &any (speed 1) (safety 1)))
-	  "(declare (optimize &any (speed 1) (safety 1)))")))
+          "(declare (optimize &any (speed 1) (safety 1)))")))
 
 (defun test-arglist-ref ()
   (macrolet ((soft-assert (form)

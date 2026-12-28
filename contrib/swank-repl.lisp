@@ -116,16 +116,16 @@ INPUT OUTPUT IO REPL-RESULTS"
       (wait-for-event `(:write-done)))))
 
 (defmethod thread-for-evaluation :around ((connection multithreaded-connection)
-				          (id (eql :find-existing)))
+                                          (id (eql :find-existing)))
   (or (car (mconn.active-threads connection))
       (find-repl-thread connection)))
 
 (defmethod thread-for-evaluation ((connection multithreaded-connection)
-				  (id (eql :repl-thread)))
+                                  (id (eql :repl-thread)))
   (find-repl-thread connection))
 
 (defmethod thread-for-evaluation ((connection multithreaded-connection)
-				  (id (eql :inactive-repl-thread)))
+                                  (id (eql :inactive-repl-thread)))
   (let ((repl (find-repl-thread connection)))
     (if (member repl (mconn.active-threads connection) :test #'eq)
         (thread-for-evaluation connection t)
@@ -166,7 +166,7 @@ INPUT OUTPUT IO REPL-RESULTS"
     (assert (typep connection 'multithreaded-connection))
     (assert (eql (current-thread) (mconn.repl-thread connection)))
     (setf (mconn.repl-thread connection)
-	  (spawn-repl-thread connection "new-repl-thread"))
+          (spawn-repl-thread connection "new-repl-thread"))
     (send-to-emacs (list :return (current-thread)
                          `(:ok nil)
                          swank::*eval-continuation*))
@@ -183,17 +183,17 @@ INPUT OUTPUT IO REPL-RESULTS"
     (initialize-streams-for-connection conn)
     (with-struct* (connection. @ conn)
       (setf (@ env)
-	    `((*standard-input*  . ,(@ user-input))
-	      ,@(unless (globally-redirect-io-p)
-		  `((*standard-output* . ,(@ user-output))
-		    (*trace-output*    . ,(or (@ trace-output) (@ user-output)))
-		    (*error-output*    . ,(@ user-output))
-		    (*debug-io*        . ,(@ user-io))
-		    (*query-io*        . ,(@ user-io))
-		    (*terminal-io*     . ,(@ user-io))))))
+            `((*standard-input*  . ,(@ user-input))
+              ,@(unless (globally-redirect-io-p)
+                  `((*standard-output* . ,(@ user-output))
+                    (*trace-output*    . ,(or (@ trace-output) (@ user-output)))
+                    (*error-output*    . ,(@ user-output))
+                    (*debug-io*        . ,(@ user-io))
+                    (*query-io*        . ,(@ user-io))
+                    (*terminal-io*     . ,(@ user-io))))))
       (add-hook *connection-closed-hook* 'update-redirection-after-close)
       (typecase conn
-	(multithreaded-connection
+        (multithreaded-connection
          (cond (swank::*main-thread*
                 (send swank::*main-thread*
                       (list :run-on-main-thread
@@ -206,8 +206,8 @@ INPUT OUTPUT IO REPL-RESULTS"
                                   (repl-loop conn)))))))
                (t
                 (maybe-redirect-global-io conn)
-	        (setf (mconn.repl-thread conn)
-	              (spawn-repl-thread conn "repl-thread")))))
+                (setf (mconn.repl-thread conn)
+                      (spawn-repl-thread conn "repl-thread")))))
         (t
          (maybe-redirect-global-io conn)))
       (list (package-name *package*)

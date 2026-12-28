@@ -25,10 +25,10 @@
        ("defun" "foo" ,slime-cursor-marker))
       ("(defun foo (x y)*HERE*"
        ("defun" "foo"
-	("x" "y") ,slime-cursor-marker))
+        ("x" "y") ,slime-cursor-marker))
       ("(defun foo (x y*HERE*"
        ("defun" "foo"
-	("x" "y" ,slime-cursor-marker)))
+        ("x" "y" ,slime-cursor-marker)))
       ("(apply 'foo*HERE*"
        ("apply" "'foo" ,slime-cursor-marker))
       ("(apply #'foo*HERE*"

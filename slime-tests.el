@@ -93,7 +93,7 @@ Exits Emacs when finished. The exit code is the number of failed tests."
                                  byte-compile-current-file)))
               (if (and file-name
                        (string-match "contrib/test/slime-\\(.*\\)\.elc?$"
-				     file-name))
+                                     file-name))
                   (list 'contrib (intern (match-string 1 file-name)))
                 '(core)))))
 
@@ -236,9 +236,9 @@ conditions (assertions)."
 ;; XXX: unused function
 (defun slime-check-sldb-level (expected)
   (let ((sldb-level (let ((sldb (sldb-get-default-buffer)))
-		      (if sldb
-			  (with-current-buffer sldb
-			    sldb-level)))))
+                      (if sldb
+                          (with-current-buffer sldb
+                            sldb-level)))))
     (slime-check ("SLDB level (%S) is %S" expected sldb-level)
       (equal expected sldb-level))))
 
@@ -252,8 +252,8 @@ conditions (assertions)."
 (defun sldb-level ()
   (let ((sldb (sldb-get-default-buffer)))
     (if sldb
-	(with-current-buffer sldb
-	  sldb-level))))
+        (with-current-buffer sldb
+          sldb-level))))
 
 (defun slime-sldb-level= (level)
   (equal level (sldb-level)))
@@ -485,12 +485,12 @@ after quitting Slime's temp buffer."
   (cl-etypecase line
     (number line)
     (cons (slime-dcase line
-	    ((+h line)
-	     (+ (slime-test--display-region-eval-arg line window-height)
-		window-height))
-	    ((-h line)
-	     (- (slime-test--display-region-eval-arg line window-height)
-		window-height))))))
+            ((+h line)
+             (+ (slime-test--display-region-eval-arg line window-height)
+                window-height))
+            ((-h line)
+             (- (slime-test--display-region-eval-arg line window-height)
+                window-height))))))
 
 (defun slime-test--display-region-line-to-position (line window-height)
   (let ((line (slime-test--display-region-eval-arg line window-height)))
@@ -531,20 +531,20 @@ after quitting Slime's temp buffer."
     (dotimes (i 1000)
       (insert (format "%09d\n" i)))
     (let* ((win (display-buffer (current-buffer) t))
-	   (wh (window-text-height win)))
+           (wh (window-text-height win)))
       (cl-macrolet ((l2p (l)
-			 `(slime-test--display-region-line-to-position ,l wh)))
-	(select-window win)
-	(set-window-start win (l2p window-start))
-	(redisplay)
-	(goto-char (l2p pos))
-	(cl-assert (= (l2p window-start) (window-start win)))
-	(cl-assert (= (point) (l2p pos)))
-	(slime--display-region (l2p start) (l2p end))
-	(redisplay)
-	(cl-assert (= (l2p expected-window-start) (window-start)))
-	(cl-assert (= (l2p expected-point) (point)))
-	))))
+                         `(slime-test--display-region-line-to-position ,l wh)))
+        (select-window win)
+        (set-window-start win (l2p window-start))
+        (redisplay)
+        (goto-char (l2p pos))
+        (cl-assert (= (l2p window-start) (window-start win)))
+        (cl-assert (= (point) (l2p pos)))
+        (slime--display-region (l2p start) (l2p end))
+        (redisplay)
+        (cl-assert (= (l2p expected-window-start) (window-start)))
+        (cl-assert (= (l2p expected-point) (point)))
+        ))))
 
 (def-slime-test find-definition
     (name buffer-package snippet)
@@ -602,8 +602,8 @@ confronted with nasty #.-fu."
  (eval-when (:load-toplevel :execute) (makunbound '*bar*))
  (defun bar () #.*bar*)
  (defun .foo. () 123)"
-	"SWANK"
-	"[ \t]*(defun .foo. () 123)"))
+        "SWANK"
+        "[ \t]*(defun .foo. () 123)"))
   (let ((slime-buffer-package buffer-package))
     (with-temp-buffer
       (insert buffer-content)
@@ -655,14 +655,14 @@ confronted with nasty #.-fu."
     (prefix expected-completions)
     "Find the completions of a symbol-name prefix."
     '(("cl:compile" ("cl:compile" "cl:compile-file" "cl:compile-file-pathname"
-		     "cl:compiled-function" "cl:compiled-function-p"
-		     "cl:compiler-macro" "cl:compiler-macro-function"))
+                     "cl:compiled-function" "cl:compiled-function-p"
+                     "cl:compiler-macro" "cl:compiler-macro-function"))
       ("cl:foobar" ())
       ("swank::compile-file" ("swank::compile-file"
-			      "swank::compile-file-for-emacs"
-			      "swank::compile-file-if-needed"
-			      "swank::compile-file-output"
-			      "swank::compile-file-pathname"))
+                              "swank::compile-file-for-emacs"
+                              "swank::compile-file-if-needed"
+                              "swank::compile-file-output"
+                              "swank::compile-file-pathname"))
       ("cl:m-v-l" ()))
   (let ((completions (mapcar #'car (slime-simple-completions prefix))))
     (slime-test-expect "Completion set" expected-completions completions)))
@@ -1007,7 +1007,7 @@ Confirm that SUBFORM is correctly located."
 (defun sldb-first-abort-restart ()
   (let ((case-fold-search t))
     (cl-position-if (lambda (x) (string-match "abort" (car x)))
-		    sldb-restarts)))
+                    sldb-restarts)))
 
 (def-slime-test loop-interrupt-quit
     ()
@@ -1435,14 +1435,14 @@ This test will fail more likely before dispatch caches are warmed up."
       ;;((cl:+ swank::send-counter-limit 10) 0.03)
       )
   (slime-test-expect "no error"
-		     123
-		     (slime-eval
-		      `(cl:let ((cl:*macroexpand-hook*
-				 (cl:lambda (fun form env)
-					    (swank:flow-control-test ,n ,delay)
-					    (cl:funcall fun form env))))
-			       (cl:eval '(cl:macrolet ((foo () 123))
-					   (foo)))))))
+                     123
+                     (slime-eval
+                      `(cl:let ((cl:*macroexpand-hook*
+                                 (cl:lambda (fun form env)
+                                            (swank:flow-control-test ,n ,delay)
+                                            (cl:funcall fun form env))))
+                               (cl:eval '(cl:macrolet ((foo () 123))
+                                           (foo)))))))
 
 (def-slime-test (disconnect-one-connection (:style :spawn)) ()
     "`slime-disconnect' should disconnect only the current connection"
@@ -1507,13 +1507,13 @@ Reconnect afterwards."
     (lisp-mode)
     (slime-check ("slime-modeline-string returns \"%s\"" expected)
       (cl-letf (((symbol-function 'slime-current-connection)
-		 (lambda () (or buffer-connection current-connection)))
-		((symbol-function 'slime-connection-name) (lambda (_) connection-name))
-		((symbol-function 'slime-current-package) (lambda () current-package))
-		((symbol-function 'slime-modeline-state-string)
+                 (lambda () (or buffer-connection current-connection)))
+                ((symbol-function 'slime-connection-name) (lambda (_) connection-name))
+                ((symbol-function 'slime-current-package) (lambda () current-package))
+                ((symbol-function 'slime-modeline-state-string)
                  (lambda (_) modeline-state-string)))
-	(setq slime-buffer-connection buffer-connection)
-	(equal expected (slime-modeline-string))))))
+        (setq slime-buffer-connection buffer-connection)
+        (equal expected (slime-modeline-string))))))
 
 ;;;; Network reader
 
@@ -1667,7 +1667,7 @@ Reconnect afterwards."
    :takeoff `((if (featurep 'slime)
                   (die "Didn't expect SLIME to be loaded so early!"))
               (find-file ,(make-temp-file "slime-lisp-source-file" nil
-					  ".lisp"))
+                                          ".lisp"))
               (unless (featurep 'slime)
                 (die "Expected SLIME to be fully loaded by now")))))
 

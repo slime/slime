@@ -33,7 +33,7 @@ symbol at point, or if QUERY is non-nil."
 (defun slime-visit-sbcl-bug (bug)
   "Visit the Launchpad site that describes `bug' (#nnnnnn)."
   (interactive (list (slime-read-sbcl-bug "Bug number (#nnnnnn): ")))
-  (browse-url (format "http://bugs.launchpad.net/sbcl/+bug/%s" 
+  (browse-url (format "http://bugs.launchpad.net/sbcl/+bug/%s"
                       (substring bug 1))))
 
 (defun slime-indent-define-vop (path state indent-point sexp-column normal-indent)

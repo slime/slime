@@ -7,9 +7,9 @@
   (buffer-sexpr wished-bound-names wished-bound-functions)
   "Check that finding local definitions work."
   '(("(flet ((,nil ()))
-	 (let ((bar 13)
-	       (,foo 42))
-	   *HERE*))"
+         (let ((bar 13)
+               (,foo 42))
+           *HERE*))"
      ;; We used to return ,foo here, but we do not anymore.  We
      ;; still return ,nil for the `slime-enclosing-bound-functions',
      ;; though. The first one is used for local M-., whereas the
@@ -32,13 +32,13 @@
       (insert buffer-sexpr)
       (search-backward "*HERE*")
       (cl-multiple-value-bind (bound-names points)
-	  (slime-enclosing-bound-names)
-	(slime-check "Check enclosing bound names"
+          (slime-enclosing-bound-names)
+        (slime-check "Check enclosing bound names"
                      (cl-loop for name in wished-bound-names
                               always (member name bound-names))))
       (cl-multiple-value-bind (fn-names fn-arglists points)
-	  (slime-enclosing-bound-functions)
-	(slime-check "Check enclosing bound functions"
+          (slime-enclosing-bound-functions)
+        (slime-check "Check enclosing bound functions"
                      (cl-loop for (name arglist) in wished-bound-functions
                               always (and (member name fn-names)
                                           (member arglist fn-arglists)))))

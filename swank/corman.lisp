@@ -21,7 +21,7 @@
 ;;; 2. Altered source versions must be plainly marked as such, and must
 ;;;    not be misrepresented as being the original software.
 ;;;
-;;; 3. This notice may not be removed or altered from any source 
+;;; 3. This notice may not be removed or altered from any source
 ;;;    distribution.
 ;;;
 ;;; Notes
@@ -53,7 +53,7 @@
 ;;; * apropos/describe
 ;;; * Debugger
 ;;; * Inspector
-;;; 
+;;;
 ;;; TODO
 ;;; ====
 ;;; * More debugger functionality (missing bits: restart-frame,
@@ -78,7 +78,7 @@
 
 (defclass swank-mop:standard-slot-definition ()
   ()
-  (:documentation 
+  (:documentation
    "Dummy class created so that swank.lisp will compile and load."))
 
 (defun named-by-gensym-p (c)
@@ -169,18 +169,18 @@
                           (make-frame :function nil)
                           (loop for i from db::*debug-min-level*
                              upto db::*debug-max-level*
-                             until (eq (db::get-frame-function i) 
-				       cl::*top-level*)
+                             until (eq (db::get-frame-function i)
+                                       cl::*top-level*)
                              collect
-                               (make-frame 
-				:function (db::get-frame-function i)
-				:address (db::get-frame-address i))))
+                               (make-frame
+                                :function (db::get-frame-function i)
+                                :address (db::get-frame-address i))))
                          :key #'frame-function)))))
     (funcall fn)))
 
 (defimplementation compute-backtrace (start end)
   (loop for f in (subseq *stack-trace* start (min end (length *stack-trace*)))
-	collect f))
+        collect f))
 
 (defimplementation print-frame (frame stream)
   (format stream "~S" frame))
@@ -188,8 +188,8 @@
 (defun get-frame-debug-info (frame)
   (or (frame-debug-info frame)
       (setf (frame-debug-info frame)
-	    (db::prepare-frame-debug-info (frame-function frame)
-					  (frame-address frame)))))
+            (db::prepare-frame-debug-info (frame-function frame)
+                                          (frame-address frame)))))
 
 (defimplementation frame-locals (frame-number)
   (let* ((frame (elt *frame-trace* frame-number))
@@ -217,12 +217,12 @@
 (defun break (&optional (format-control "Break") &rest format-arguments)
   (with-simple-restart (continue "Return from BREAK.")
     (let ();(*debugger-hook* nil))
-      (let ((condition 
-	     (make-condition 'simple-condition
-			     :format-control format-control
-			     :format-arguments format-arguments)))
-	;;(format *debug-io* ";;; User break: ~A~%" condition)
-	(invoke-debugger condition))))
+      (let ((condition
+             (make-condition 'simple-condition
+                             :format-control format-control
+                             :format-arguments format-arguments)))
+        ;;(format *debug-io* ";;; User break: ~A~%" condition)
+        (invoke-debugger condition))))
   nil)
 
 ;;; Socket communication
@@ -238,7 +238,7 @@
   (close socket))
 
 (defimplementation accept-connection (socket
-				      &key external-format buffering timeout)
+                                      &key external-format buffering timeout)
   (declare (ignore buffering timeout external-format))
   (sockets:make-socket-stream (sockets:accept-socket socket)))
 
@@ -259,7 +259,7 @@
 
 (defimplementation set-default-directory (directory)
   (setf (ccl:current-directory) directory)
-  (directory-namestring (setf *default-pathname-defaults* 
+  (directory-namestring (setf *default-pathname-defaults*
                               (truename (merge-pathnames directory)))))
 
 (defimplementation default-directory ()
@@ -282,11 +282,11 @@
                                               ccl:*cormanlisp-directory*))))
               (make-location (list :file (namestring truename))
                              (if (ccl::function-source-line fspec)
-                                 (list :line 
-				       (1+ (ccl::function-source-line fspec)))
-                                 (list :function-name 
-				       (princ-to-string
-					(function-name fspec))))))
+                                 (list :line
+                                       (1+ (ccl::function-source-line fspec)))
+                                 (list :function-name
+                                       (princ-to-string
+                                        (function-name fspec))))))
           (error (c) (list :error (princ-to-string c))))
         (list :error (format nil "No source information available for ~S"
                              fspec)))))
@@ -331,14 +331,14 @@
 
 (defimplementation describe-definition (symbol namespace)
   (ecase namespace
-    (:variable 
+    (:variable
      (describe symbol))
     ((:function :generic-function)
      (describe (symbol-function symbol)))
     (:class
      (describe (find-class symbol)))))
 
-;;; Compiler 
+;;; Compiler
 
 (defvar *buffer-name* nil)
 (defvar *buffer-position*)
@@ -365,17 +365,17 @@
                                          (list :error "No location")))))))
     (funcall fn)))
 
-(defimplementation swank-compile-file (input-file output-file 
-				       load-p external-format
+(defimplementation swank-compile-file (input-file output-file
+                                       load-p external-format
                                        &key policy)
   (declare (ignore external-format policy))
   (with-compilation-hooks ()
     (let ((*buffer-name* nil)
-	  (*compile-filename* input-file))
+          (*compile-filename* input-file))
       (multiple-value-bind (output-file warnings? failure?)
-	  (compile-file input-file :output-file output-file)
-	(values output-file warnings?
-		(or failure? (and load-p (load output-file))))))))
+          (compile-file input-file :output-file output-file)
+        (values output-file warnings?
+                (or failure? (and load-p (load output-file))))))))
 
 (defimplementation swank-compile-string (string &key buffer position filename
                                                 line column policy)
@@ -400,7 +400,7 @@
               collect ", ")))
 
 (defmethod emacs-inspect ((class standard-class))
-  `("Name: " 
+  `("Name: "
     (:value ,(class-name class))
     (:newline)
     "Super classes: "
@@ -410,64 +410,64 @@
     ,@(comma-separated
        (swank-mop:class-direct-slots class)
        (lambda (slot)
-	 `(:value ,slot 
-		  ,(princ-to-string 
-		    (swank-mop:slot-definition-name slot)))))
+         `(:value ,slot
+                  ,(princ-to-string
+                    (swank-mop:slot-definition-name slot)))))
     (:newline)
     "Effective Slots: "
     ,@(if (swank-mop:class-finalized-p class)
-	  (comma-separated
-	   (swank-mop:class-slots class)
-	   (lambda (slot)
-	     `(:value ,slot ,(princ-to-string
-			      (swank-mop:slot-definition-name slot)))))
-	  '("#<N/A (class not finalized)>"))
+          (comma-separated
+           (swank-mop:class-slots class)
+           (lambda (slot)
+             `(:value ,slot ,(princ-to-string
+                              (swank-mop:slot-definition-name slot)))))
+          '("#<N/A (class not finalized)>"))
     (:newline)
     ,@(when (documentation class t)
-	    `("Documentation:" (:newline) ,(documentation class t) (:newline)))
+            `("Documentation:" (:newline) ,(documentation class t) (:newline)))
     "Sub classes: "
     ,@(comma-separated (swank-mop:class-direct-subclasses class)
-		       (lambda (sub)
-			 `(:value ,sub ,(princ-to-string (class-name sub)))))
+                       (lambda (sub)
+                         `(:value ,sub ,(princ-to-string (class-name sub)))))
     (:newline)
     "Precedence List: "
     ,@(if (swank-mop:class-finalized-p class)
-	  (comma-separated 
-	   (swank-mop:class-precedence-list class)
-	   (lambda (class)
-	     `(:value ,class 
-		      ,(princ-to-string (class-name class)))))
-	  '("#<N/A (class not finalized)>"))
+          (comma-separated
+           (swank-mop:class-precedence-list class)
+           (lambda (class)
+             `(:value ,class
+                      ,(princ-to-string (class-name class)))))
+          '("#<N/A (class not finalized)>"))
     (:newline)))
 
 (defmethod emacs-inspect ((slot cons))
   ;; Inspects slot definitions
   (if (eq (car slot) :name)
       `("Name: " (:value ,(swank-mop:slot-definition-name slot))
-		 (:newline)
-		 ,@(when (swank-mop:slot-definition-documentation slot)
-			 `("Documentation:"  
-			   (:newline)
-			   (:value 
-			    ,(swank-mop:slot-definition-documentation slot))
-			   (:newline)))
-		 "Init args: " (:value 
-				,(swank-mop:slot-definition-initargs slot))
-		 (:newline)
-		 "Init form: "
-		 ,(if (swank-mop:slot-definition-initfunction slot)
-		      `(:value ,(swank-mop:slot-definition-initform slot))
-		      "#<unspecified>") (:newline)
-		      "Init function: " 
-		      (:value ,(swank-mop:slot-definition-initfunction slot))
-		      (:newline))
+                 (:newline)
+                 ,@(when (swank-mop:slot-definition-documentation slot)
+                         `("Documentation:"
+                           (:newline)
+                           (:value
+                            ,(swank-mop:slot-definition-documentation slot))
+                           (:newline)))
+                 "Init args: " (:value
+                                ,(swank-mop:slot-definition-initargs slot))
+                 (:newline)
+                 "Init form: "
+                 ,(if (swank-mop:slot-definition-initfunction slot)
+                      `(:value ,(swank-mop:slot-definition-initform slot))
+                      "#<unspecified>") (:newline)
+                      "Init function: "
+                      (:value ,(swank-mop:slot-definition-initfunction slot))
+                      (:newline))
       (call-next-method)))
-  
+
 (defmethod emacs-inspect ((pathname pathnames::pathname-internal))
   (list*  (if (wild-pathname-p pathname)
               "A wild pathname."
               "A pathname.")
-	  '(:newline)
+          '(:newline)
           (append (label-value-line*
                    ("Namestring" (namestring pathname))
                    ("Host"       (pathname-host pathname))
@@ -482,25 +482,25 @@
 
 (defmethod emacs-inspect ((o t))
   (cond ((cl::structurep o) (inspect-structure o))
-	(t (call-next-method))))
+        (t (call-next-method))))
 
 (defun inspect-structure (o)
    (let* ((template (cl::uref o 1))
-	  (num-slots (cl::struct-template-num-slots template)))
+          (num-slots (cl::struct-template-num-slots template)))
      (cond ((symbolp template)
-	    (loop for i below num-slots
-		  append (label-value-line i (cl::uref o (+ 2 i)))))
-	   (t
-	    (loop for i below num-slots
-		  append (label-value-line (elt template (+ 6 (* i 5)))
-					   (cl::uref o (+ 2 i))))))))
+            (loop for i below num-slots
+                  append (label-value-line i (cl::uref o (+ 2 i)))))
+           (t
+            (loop for i below num-slots
+                  append (label-value-line (elt template (+ 6 (* i 5)))
+                                           (cl::uref o (+ 2 i))))))))
 
 
 ;;; Threads
 
 (require 'threads)
 
-(defstruct (mailbox (:conc-name mailbox.)) 
+(defstruct (mailbox (:conc-name mailbox.))
   thread
   (lock (make-instance 'threads:critical-section))
   (queue '() :type list))
@@ -514,13 +514,13 @@
 
 (defimplementation spawn (fun &key name)
   (declare (ignore name))
-  (th:create-thread 
+  (th:create-thread
    (lambda ()
      (handler-bind ((serious-condition #'invoke-debugger))
        (unwind-protect (funcall fun)
-	 (with-lock *mailbox-lock*
-	   (setq *mailboxes* (remove cormanlisp:*current-thread-id*
-				     *mailboxes* :key #'mailbox.thread))))))))
+         (with-lock *mailbox-lock*
+           (setq *mailboxes* (remove cormanlisp:*current-thread-id*
+                                     *mailboxes* :key #'mailbox.thread))))))))
 
 (defimplementation thread-id (thread)
   thread)
@@ -546,22 +546,22 @@
 (defun mailbox (thread)
   (with-lock *mailbox-lock*
     (or (find thread *mailboxes* :key #'mailbox.thread)
-	(let ((mb (make-mailbox :thread thread)))
-	  (push mb *mailboxes*)
-	  mb))))
+        (let ((mb (make-mailbox :thread thread)))
+          (push mb *mailboxes*)
+          mb))))
 
 (defimplementation send (thread message)
   (let ((mbox (mailbox thread)))
     (with-lock (mailbox.lock mbox)
       (setf (mailbox.queue mbox)
-	    (nconc (mailbox.queue mbox) (list message))))))
+            (nconc (mailbox.queue mbox) (list message))))))
 
 (defimplementation receive ()
   (let ((mbox (mailbox cormanlisp:*current-thread-id*)))
-    (loop 
+    (loop
      (with-lock (mailbox.lock mbox)
        (when (mailbox.queue mbox)
-	 (return (pop (mailbox.queue mbox)))))
+         (return (pop (mailbox.queue mbox)))))
      (sleep 0.1))))
 
 

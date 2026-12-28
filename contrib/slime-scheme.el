@@ -1,12 +1,12 @@
 ;;; slime-scheme.el --- Support Scheme programs running under Common Lisp  -*- lexical-binding: t; -*-
 ;;
 ;; Authors: Matthias Koeppe  <mkoeppe@mail.math.uni-magdeburg.de>
-;; 
+;;
 ;; License: GNU GPL (same license as Emacs)
 ;;
 ;;; Installation:
 ;;
-;; Add this to your .emacs: 
+;; Add this to your .emacs:
 ;;
 ;;   (add-to-list 'load-path "<directory-of-this-file>")
 ;;   (add-hook 'slime-load-hook (lambda () (require 'slime-scheme)))
@@ -20,7 +20,7 @@
 (defun slime-scheme-indentation-update (symbol indent _packages)
   ;; Does the symbol have an indentation value that we set?
   (when (equal (get symbol 'scheme-indent-function)
-	       (get symbol 'slime-scheme-indent))
+               (get symbol 'slime-scheme-indent))
     (put symbol 'slime-scheme-indent indent)
     (put symbol 'scheme-indent-function indent)))
 

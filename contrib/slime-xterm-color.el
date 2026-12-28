@@ -18,26 +18,26 @@
 (defun slime-xterm-color-init ()
   "Initialize xterm-color processing for SLIME output."
   (let ((symbol 'slime-repl-emit)
-	(function #'slime-xterm-color--colorize-output))
+        (function #'slime-xterm-color--colorize-output))
   (when (and
-	 (or 
-	  (advice-add symbol :filter-args function) ;; no meaningful return value
-	  t)
-	 (advice-member-p function symbol))
+         (or
+          (advice-add symbol :filter-args function) ;; no meaningful return value
+          t)
+         (advice-member-p function symbol))
     (message "slime-xterm-color initialized"))))
 
 (defun slime-xterm-color-fini ()
   "Disable xterm-color processing for SLIME output."
   (let* ((symbol 'slime-repl-emit)
-	(function #'slime-xterm-color--colorize-output)
-	(was-present-p
-	 (advice-member-p function symbol)))
+        (function #'slime-xterm-color--colorize-output)
+        (was-present-p
+         (advice-member-p function symbol)))
     (when (and
-	   (or (advice-remove 'slime-repl-emit
-			      #'slime-xterm-color--colorize-output)
-	       t)
-	   (and was-present-p
-		(not (advice-member-p function symbol))))
+           (or (advice-remove 'slime-repl-emit
+                              #'slime-xterm-color--colorize-output)
+               t)
+           (and was-present-p
+                (not (advice-member-p function symbol))))
       (message "slime-xterm-color disabled"))))
 
 (defun slime-xterm-color--colorize-output (args)

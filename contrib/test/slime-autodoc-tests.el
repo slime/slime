@@ -6,10 +6,10 @@
 (defun slime-autodoc-to-string ()
   "Retrieve and return autodoc for form at point."
   (let ((autodoc (car (slime-eval
-		       `(swank:autodoc
-			 ',(slime-autodoc--parse-context)
-			 :print-right-margin
-			 ,(window-width (minibuffer-window)))))))
+                       `(swank:autodoc
+                         ',(slime-autodoc--parse-context)
+                         :print-right-margin
+                         ,(window-width (minibuffer-window)))))))
     (if (eq autodoc :not-available)
         :not-available
         (slime-autodoc--canonicalize-whitespace autodoc))))
@@ -177,24 +177,24 @@ area (after a short delay)."
   (when noninteractive
     (slime-skip-test "Can't use unread-command-events in batch mode"))
   (let* ((keys (eval `(kbd ,input-keys)))
-	 (tag (cons nil nil))
-	 (timerfun (lambda (tag) (throw tag nil)))
-	 (timer (run-with-timer 0.1 nil timerfun tag)))
+         (tag (cons nil nil))
+         (timerfun (lambda (tag) (throw tag nil)))
+         (timer (run-with-timer 0.1 nil timerfun tag)))
     (with-temp-buffer
       (lisp-mode)
       (unwind-protect
-	  (catch tag
-	    (message nil)
-	    (select-window (display-buffer (current-buffer) t))
-	    (setq unread-command-events (listify-key-sequence keys))
-	    (accept-process-output)
-	    (recursive-edit))
-	(setq unread-command-events nil)
-	(cancel-timer timer))
+          (catch tag
+            (message nil)
+            (select-window (display-buffer (current-buffer) t))
+            (setq unread-command-events (listify-key-sequence keys))
+            (accept-process-output)
+            (recursive-edit))
+        (setq unread-command-events nil)
+        (cancel-timer timer))
       (slime-test-expect "Message after SPC"
-			 expected-message (current-message))
+                         expected-message (current-message))
       (accept-process-output nil (* eldoc-idle-delay 2))
       (slime-test-expect "Message after edloc delay"
-			 expected-message (current-message)))))
+                         expected-message (current-message)))))
 
 (provide 'slime-autodoc-tests)

@@ -23,9 +23,9 @@
 (defpackage swank/source-file-cache
   (:use cl)
   (:import-from swank/backend
-		defimplementation buffer-first-change
-		guess-external-format
-		find-external-format)
+                defimplementation buffer-first-change
+                guess-external-format
+                find-external-format)
   (:export
    get-source-code
    source-file-external-format
@@ -103,7 +103,7 @@ Return NIL if the right version cannot be found."
 (defun read-file (filename)
   "Return the entire contents of FILENAME as a string."
   (with-open-file (s filename :direction :input
-		     :external-format (source-file-external-format filename))
+                     :external-format (source-file-external-format filename))
     (let* ((string (make-string (file-length s)))
            (length (read-sequence string s)))
       (subseq string 0 length))))

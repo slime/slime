@@ -295,13 +295,13 @@
 ;;; Profiling (alanr: lifted from swank-clisp)
 
 (defimplementation profile (fname)
-  (eval `(swank-monitor:monitor ,fname)))		;monitor is a macro
+  (eval `(swank-monitor:monitor ,fname)))               ;monitor is a macro
 
 (defimplementation profiled-functions ()
   swank-monitor:*monitored-functions*)
 
 (defimplementation unprofile (fname)
-  (eval `(swank-monitor:unmonitor ,fname)))	;unmonitor is a macro
+  (eval `(swank-monitor:unmonitor ,fname)))     ;unmonitor is a macro
 
 (defimplementation unprofile-all ()
   (swank-monitor:unmonitor))

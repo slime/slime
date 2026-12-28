@@ -1,9 +1,9 @@
 (in-package :swank)
 
 (defvar *application-hints-tables* '()
-  "A list of hash tables mapping symbols to indentation hints (lists 
-of symbols and numbers as per cl-indent.el). Applications can add hash 
-tables to the list to change the auto indentation slime sends to 
+  "A list of hash tables mapping symbols to indentation hints (lists
+of symbols and numbers as per cl-indent.el). Applications can add hash
+tables to the list to change the auto indentation slime sends to
 emacs.")
 
 (defun has-application-indentation-hint-p (symbol)
@@ -29,9 +29,9 @@ emacs.")
 ;;; override swank version of this function
 (setf (fdefinition 'symbol-indentation) (constantly nil)) ;; can be called at any time
 (defun symbol-indentation (symbol)
-  "Return a form describing the indentation of SYMBOL. 
+  "Return a form describing the indentation of SYMBOL.
 
-The form is to be used as the `common-lisp-indent-function' property 
+The form is to be used as the `common-lisp-indent-function' property
 in Emacs."
   (cond
     ((has-application-indentation-hint-p symbol)

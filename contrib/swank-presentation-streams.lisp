@@ -35,9 +35,9 @@
 ;; openmcl it also checks if it is a pretty-printing stream which
 ;; ultimately prints to a slime stream.
 ;;
-;; Method 1 seems to be faster, but the printed escape sequences can 
+;; Method 1 seems to be faster, but the printed escape sequences can
 ;; disturb the column counting, and thus the layout in pretty-printing.
-;; We use method 1 when a dedicated output stream is used.  
+;; We use method 1 when a dedicated output stream is used.
 ;;
 ;; Method 2 is cleaner and works with pretty printing if the pretty
 ;; printers support "annotations".  We use method 2 when no dedicated
@@ -61,71 +61,71 @@ be sensitive and remember what object it is in the repl if predicate is true"
   (let ((continue (gensym)))
   `(let ((,continue #'(lambda () ,@body)))
     (if ,predicate
-	(presenting-object-1 ,object ,stream ,continue)
-	(funcall ,continue)))))
+        (presenting-object-1 ,object ,stream ,continue)
+        (funcall ,continue)))))
 
 ;;; Get pretty printer patches for SBCL at load (not compile) time.
 #+#:disable-dangerous-patching ; #+sbcl
 (eval-when (:load-toplevel)
   (handler-bind ((simple-error
-		  (lambda (c)
-		    (declare (ignore c))
-		    (let ((clobber-it (find-restart 'sb-kernel::clobber-it)))
-		      (when clobber-it (invoke-restart clobber-it))))))
+                  (lambda (c)
+                    (declare (ignore c))
+                    (let ((clobber-it (find-restart 'sb-kernel::clobber-it)))
+                      (when clobber-it (invoke-restart clobber-it))))))
     (sb-ext:without-package-locks
       (swank/sbcl::with-debootstrapping
-	(load (make-pathname
-	       :name "sbcl-pprint-patch"
-	       :type "lisp"
-	       :directory (pathname-directory
-			   swank-loader:*source-directory*)))))))
+        (load (make-pathname
+               :name "sbcl-pprint-patch"
+               :type "lisp"
+               :directory (pathname-directory
+                           swank-loader:*source-directory*)))))))
 
 (let ((last-stream nil)
       (last-answer nil))
   (defun slime-stream-p (stream)
     "Check if stream is one of the slime streams, since if it isn't we
 don't want to present anything.
-Special return values: 
+Special return values:
 :REPL-RESULT -- Output ends up on the :repl-results target.
 "
     (if (eq last-stream stream)
-	last-answer
-	(progn
-	  (setq last-stream stream)
-	  (if (eq stream t) 
-	      (setq stream *standard-output*))
-	  (setq last-answer 
-		(or #+openmcl 
-		    (and (typep stream 'ccl::xp-stream) 
-					;(slime-stream-p (ccl::xp-base-stream (slot-value stream 'ccl::xp-structure)))
-			 (slime-stream-p (ccl::%svref (slot-value stream 'ccl::xp-structure) 1)))
-		    #+cmu
-		    (or (and (typep stream 'lisp::indenting-stream)
-			     (slime-stream-p (lisp::indenting-stream-stream stream)))
-			(and (typep stream 'pretty-print::pretty-stream)
-			     (fboundp 'pretty-print::enqueue-annotation)
-			     (let ((slime-stream-p
-				    (slime-stream-p (pretty-print::pretty-stream-target stream))))
-			       (and ;; If OK, return the return value
-				    ;; we got from slime-stream-p on
-				    ;; the target stream (could be
-				    ;; :repl-result):
-				    slime-stream-p))))
-		    #+sbcl
-		    (let ()
-		      (declare (notinline sb-pretty::pretty-stream-target))
-		      (and (typep stream (find-symbol "PRETTY-STREAM" 'sb-pretty))
+        last-answer
+        (progn
+          (setq last-stream stream)
+          (if (eq stream t)
+              (setq stream *standard-output*))
+          (setq last-answer
+                (or #+openmcl
+                    (and (typep stream 'ccl::xp-stream)
+                                        ;(slime-stream-p (ccl::xp-base-stream (slot-value stream 'ccl::xp-structure)))
+                         (slime-stream-p (ccl::%svref (slot-value stream 'ccl::xp-structure) 1)))
+                    #+cmu
+                    (or (and (typep stream 'lisp::indenting-stream)
+                             (slime-stream-p (lisp::indenting-stream-stream stream)))
+                        (and (typep stream 'pretty-print::pretty-stream)
+                             (fboundp 'pretty-print::enqueue-annotation)
+                             (let ((slime-stream-p
+                                    (slime-stream-p (pretty-print::pretty-stream-target stream))))
+                               (and ;; If OK, return the return value
+                                    ;; we got from slime-stream-p on
+                                    ;; the target stream (could be
+                                    ;; :repl-result):
+                                    slime-stream-p))))
+                    #+sbcl
+                    (let ()
+                      (declare (notinline sb-pretty::pretty-stream-target))
+                      (and (typep stream (find-symbol "PRETTY-STREAM" 'sb-pretty))
                            (find-symbol "ENQUEUE-ANNOTATION" 'sb-pretty)
                            (slime-stream-p (sb-pretty::pretty-stream-target stream))))
-		    #+allegro
-		    (and (typep stream 'excl:xp-simple-stream)
-			 (slime-stream-p (excl::stream-output-handle stream)))
-		    (loop for connection in *connections*
-			  thereis (or (eq stream (connection.socket-io connection))
-				      (eq stream (connection.user-output connection))
-				      (eq stream (connection.user-io connection))
-				      (and (eq stream (connection.repl-results connection))
-					   :repl-result)))))))))
+                    #+allegro
+                    (and (typep stream 'excl:xp-simple-stream)
+                         (slime-stream-p (excl::stream-output-handle stream)))
+                    (loop for connection in *connections*
+                          thereis (or (eq stream (connection.socket-io connection))
+                                      (eq stream (connection.user-output connection))
+                                      (eq stream (connection.user-io connection))
+                                      (and (eq stream (connection.repl-results connection))
+                                           :repl-result)))))))))
 
 (defun can-present-readable-objects (&optional stream)
   (declare (ignore stream))
@@ -142,48 +142,48 @@ Special return values:
 #+cmu
 (defun write-annotation (stream function arg)
   (if (and (typep stream 'pp:pretty-stream)
-	   (fboundp 'pp::enqueue-annotation))
+           (fboundp 'pp::enqueue-annotation))
       (pp::enqueue-annotation stream function arg)
       (funcall function arg stream nil)))
 #+sbcl
 (defun write-annotation (stream function arg)
   (let ((enqueue-annotation
-	 (find-symbol "ENQUEUE-ANNOTATION" 'sb-pretty)))
+         (find-symbol "ENQUEUE-ANNOTATION" 'sb-pretty)))
     (if (and enqueue-annotation
-	     (typep stream (find-symbol "PRETTY-STREAM" 'sb-pretty)))
-	(funcall enqueue-annotation stream function arg)
-	(funcall function arg stream nil))))
+             (typep stream (find-symbol "PRETTY-STREAM" 'sb-pretty)))
+        (funcall enqueue-annotation stream function arg)
+        (funcall function arg stream nil))))
 #-(or allegro cmu sbcl)
 (defun write-annotation (stream function arg)
   (funcall function arg stream nil))
 
-(defstruct presentation-record 
+(defstruct presentation-record
   (id)
   (printed-p)
   (target))
 
-(defun presentation-start (record stream truncatep) 
+(defun presentation-start (record stream truncatep)
   (unless truncatep
     ;; Don't start new presentations when nothing is going to be
     ;; printed due to *print-lines*.
     (let ((pid (presentation-record-id record))
-	  (target (presentation-record-target record)))
+          (target (presentation-record-target record)))
       (case target
-	(t
-	 (finish-output stream)
-	 (send-to-emacs `(:presentation-start ,pid ,target)))))
+        (t
+         (finish-output stream)
+         (send-to-emacs `(:presentation-start ,pid ,target)))))
     (setf (presentation-record-printed-p record) t)))
-	   
+
 (defun presentation-end (record stream truncatep)
   (declare (ignore truncatep))
   ;; Always end old presentations that were started.
   (when (presentation-record-printed-p record)
     (let ((pid (presentation-record-id record))
-	  (target (presentation-record-target record)))
+          (target (presentation-record-target record)))
       (case target
-	(t
-	 (finish-output stream)
-	 (send-to-emacs `(:presentation-end ,pid ,target)))))))
+        (t
+         (finish-output stream)
+         (send-to-emacs `(:presentation-end ,pid ,target)))))))
 
 (defun presenting-object-1 (object stream continue)
   "Uses the bridge mechanism with two messages >id and <id. The first one
@@ -191,33 +191,33 @@ says that I am starting to print an object with this id. The second says I am fi
   ;; this declare special is to let the compiler know that *record-repl-results* will eventually be
   ;; a global special, even if it isn't when this file is compiled/loaded.
   (declare (special *record-repl-results*))
-  (let ((slime-stream-p 
-	 (and *record-repl-results* (slime-stream-p stream))))
+  (let ((slime-stream-p
+         (and *record-repl-results* (slime-stream-p stream))))
     (if slime-stream-p
-	(let* ((pid (swank::save-presented-object object))
-	       (record (make-presentation-record :id pid :printed-p nil
-						 :target (if (eq slime-stream-p :repl-result)
-							     :repl-result
-							     nil))))
-	  (write-annotation stream #'presentation-start record)
-	  (multiple-value-prog1
-	      (funcall continue)
-	    (write-annotation stream #'presentation-end record)))
-	(funcall continue))))
+        (let* ((pid (swank::save-presented-object object))
+               (record (make-presentation-record :id pid :printed-p nil
+                                                 :target (if (eq slime-stream-p :repl-result)
+                                                             :repl-result
+                                                             nil))))
+          (write-annotation stream #'presentation-start record)
+          (multiple-value-prog1
+              (funcall continue)
+            (write-annotation stream #'presentation-end record)))
+        (funcall continue))))
 
 (defun present-repl-results-via-presentation-streams (values)
-  ;; Override a function in swank.lisp, so that 
+  ;; Override a function in swank.lisp, so that
   ;; nested presentations work in the REPL result.
   (let ((repl-results (connection.repl-results *emacs-connection*)))
     (flet ((send (value)
-	     (presenting-object value repl-results
-	       (prin1 value repl-results))
-	     (terpri repl-results)))
+             (presenting-object value repl-results
+               (prin1 value repl-results))
+             (terpri repl-results)))
       (if (null values)
-	  (progn 
-	    (princ "; No value" repl-results)
-	    (terpri repl-results))
-	  (mapc #'send values)))
+          (progn
+            (princ "; No value" repl-results)
+            (terpri repl-results))
+          (mapc #'send values)))
     (finish-output repl-results)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -228,25 +228,25 @@ says that I am starting to print an object with this id. The second says I am fi
 #+openmcl
 (defun monkey-patch-stream-printing ()
   (let ((*warn-if-redefine-kernel* nil)
-	(*warn-if-redefine* nil))
+        (*warn-if-redefine* nil))
     (defun %print-unreadable-object (object stream type id thunk)
       (cond ((null stream) (setq stream *standard-output*))
-	    ((eq stream t) (setq stream *terminal-io*)))
+            ((eq stream t) (setq stream *terminal-io*)))
       (swank::presenting-object object stream
-	(write-unreadable-start object stream)
-	(when type
-	  (princ (type-of object) stream)
-	  (stream-write-char stream #\space))
-	(when thunk
-	  (funcall thunk))
-	(if id
-	    (%write-address object stream #\>)
-	    (pp-end-block stream ">"))
-	nil))
+        (write-unreadable-start object stream)
+        (when type
+          (princ (type-of object) stream)
+          (stream-write-char stream #\space))
+        (when thunk
+          (funcall thunk))
+        (if id
+            (%write-address object stream #\>)
+            (pp-end-block stream ">"))
+        nil))
     (defmethod print-object :around ((pathname pathname) stream)
       (swank::presenting-object-if
-	  (swank::can-present-readable-objects stream)
-	  pathname stream (call-next-method))))
+          (swank::can-present-readable-objects stream)
+          pathname stream (call-next-method))))
   (ccl::def-load-pointers clear-presentations ()
     (swank::clear-presentation-tables)))
 
@@ -274,15 +274,15 @@ says that I am starting to print an object with this id. The second says I am fi
   (defun monkey-patch-stream-printing ()
     (sb-ext:without-package-locks
       (when (eq (fdefinition 'sb-impl::%print-unreadable-object)
-		*saved-%print-unreadable-object*)
-	(setf (fdefinition 'sb-impl::%print-unreadable-object)
-	      (lambda (object stream &rest args)
-		(presenting-object object stream
+                *saved-%print-unreadable-object*)
+        (setf (fdefinition 'sb-impl::%print-unreadable-object)
+              (lambda (object stream &rest args)
+                (presenting-object object stream
                   (apply *saved-%print-unreadable-object*
                          object stream args)))))
       (defmethod print-object :around ((object pathname) stream)
-	(presenting-object object stream
-	  (call-next-method))))))
+        (presenting-object object stream
+          (call-next-method))))))
 
 #+allegro
 (progn
@@ -293,9 +293,9 @@ says that I am starting to print an object with this id. The second says I am fi
       (excl:call-next-fwrapper)))
   (defun monkey-patch-stream-printing ()
     (excl:fwrap 'excl::print-unreadable-object-1
-		'print-unreadable-present 'presenting-unreadable-wrapper)
+                'print-unreadable-present 'presenting-unreadable-wrapper)
     (excl:fwrap 'excl::pathname-printer
-		'print-pathname-present 'presenting-pathname-wrapper)))
+                'print-pathname-present 'presenting-pathname-wrapper)))
 
 #-(or allegro sbcl cmu openmcl)
 (defun monkey-patch-stream-printing ()
@@ -307,6 +307,6 @@ says that I am starting to print an object with this id. The second says I am fi
   (monkey-patch-stream-printing)
   ;; FIXME: import/use swank-repl to avoid package qualifier.
   (setq swank-repl:*send-repl-results-function*
-	'present-repl-results-via-presentation-streams))
+        'present-repl-results-via-presentation-streams))
 
 (provide :swank-presentation-streams)

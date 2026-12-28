@@ -31,7 +31,7 @@
 ** Boring bug fixes
 
 * 2.28 (January 2023)
-** Operations that produce a lot of output can be interrupted more easily. 
+** Operations that produce a lot of output can be interrupted more easily.
 ** Improved compatibility with implementations and newer Emacs versions.
 ** abcl
 *** Fix inspector failure for openjdk16+ Java fields
@@ -124,7 +124,7 @@ used to customize completion.  The old variable
 obsolete and will be removed eventually.
 
 ** SBCL backend
-*** M-. can locate forms within PROGN/MACROLET/etc. Needs SBCL 1.2.15 
+*** M-. can locate forms within PROGN/MACROLET/etc. Needs SBCL 1.2.15
 
 * 2.14 (June 2015)
 ** Core
@@ -588,7 +588,7 @@ communication channel is configured properly.  See the variable
 
 ** Arglist lookup while debugging
 Previously, arglist lookup was disabled while debugging.  This
-restriction was removed. 
+restriction was removed.
 
 ** Extended tracing command
 It's now possible to trace individual a single methods or all methods
@@ -620,7 +620,7 @@ A new configurable *global-debugger* to control whether
 swank-debugger-hook should be installed globally is available. True by
 default.
 
-** When you call sldb-eval-in-frame with a prefix argument, the result is 
+** When you call sldb-eval-in-frame with a prefix argument, the result is
 now inserted in the REPL buffer.
 
 ** Compile function

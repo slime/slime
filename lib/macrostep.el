@@ -126,7 +126,7 @@
 ;;   |   `(cl-macrolet ((local-macro (&rest args)
 ;;   |                    `(expansion of ,args)))
 ;;   |      ,@body))
-;;   | 
+;;   |
 ;;   | (with-local-macro
 ;;   |     (local-macro (do something (else)))
 ;;   `----
@@ -647,13 +647,13 @@ If no more macro expansions are visible after this, exit
 (defun macrostep-next-macro ()
   "Move point forward to the next macro form in macro-expanded text."
   (interactive)
-  (let* ((start 
-	 (if (get-text-property (point) 'macrostep-macro-start)
-	     (1+ (point))
-	   (point)))
-	 (next (next-single-property-change start 'macrostep-macro-start)))
+  (let* ((start
+         (if (get-text-property (point) 'macrostep-macro-start)
+             (1+ (point))
+           (point)))
+         (next (next-single-property-change start 'macrostep-macro-start)))
     (if next
-	(goto-char next)
+        (goto-char next)
       (error "No more macro forms found"))))
 
 (defun macrostep-prev-macro ()
@@ -662,15 +662,15 @@ If no more macro expansions are visible after this, exit
   (let (prev)
     (save-excursion
       (while
-	  (progn
-	    (setq prev
-		  (previous-single-property-change (point) 'macrostep-macro-start))
-	    (if (or (not prev)
-		    (get-text-property (1- prev) 'macrostep-macro-start))
-		nil
-	      (prog1 t (goto-char prev))))))
+          (progn
+            (setq prev
+                  (previous-single-property-change (point) 'macrostep-macro-start))
+            (if (or (not prev)
+                    (get-text-property (1- prev) 'macrostep-macro-start))
+                nil
+              (prog1 t (goto-char prev))))))
     (if prev
-	(goto-char (1- prev))
+        (goto-char (1- prev))
       (error "No previous macro form found"))))
 
 
@@ -679,7 +679,7 @@ If no more macro expansions are visible after this, exit
 (defun macrostep-overlay-at-point ()
   "Return the innermost macro stepper overlay at point."
   (let ((result
-	 (get-char-property-and-overlay (point) 'macrostep-original-text)))
+         (get-char-property-and-overlay (point) 'macrostep-original-text)))
     (cdr result)))
 
 (defun macrostep-collapse-overlay (overlay &optional no-restore-p)
@@ -717,9 +717,9 @@ Also removes the overlay from `macrostep-overlays'."
 Will not collapse overlays that begin at START and end at END."
   (dolist (ol (overlays-in start end))
     (if (and (> (overlay-start ol) start)
-	     (< (overlay-end ol) end)
-	     (overlay-get ol 'macrostep-original-text))
-	(macrostep-collapse-overlay ol t))))
+             (< (overlay-end ol) end)
+             (overlay-get ol 'macrostep-original-text))
+        (macrostep-collapse-overlay ol t))))
 
 
 ;;; Emacs Lisp implementation
@@ -806,7 +806,7 @@ value of DEFINITION in the result will be nil."
         (let ((compiler-macro-definition
                (and macrostep-expand-compiler-macros
                     (or (get head 'compiler-macro)
-			(get head 'cl-compiler-macro)))))
+                        (get head 'cl-compiler-macro)))))
           (if (and compiler-macro-definition
                    (not (eq form
                             (apply compiler-macro-definition form (cdr form)))))
@@ -839,10 +839,10 @@ expansion until a non-macro-call results."
        (apply definition (cdr form)))
       ((compiler-macro)
        (let ((expansion
-	      (apply definition form (cdr form))))
-	 (if (equal form expansion)
-	     (error "Form left unchanged by compiler macro")
-	   expansion))))))
+              (apply definition form (cdr form))))
+         (if (equal form expansion)
+             (error "Form left unchanged by compiler macro")
+           expansion))))))
 
 (put 'macrostep-grab-environment-failed 'error-conditions
      '(macrostep-grab-environment-failed error))
@@ -871,14 +871,14 @@ lambda expression that returns its expansion."
       ;; we back up progressively through the containing forms until
       ;; it succeeds.
       (save-excursion
-	(catch 'done
-	  (while t
-	    (condition-case nil
-		(throw 'done (macrostep-environment-at-point-1))
-	      (macrostep-grab-environment-failed
-	       (condition-case nil
-		   (backward-sexp)
-		 (scan-error (backward-up-list)))))))))))
+        (catch 'done
+          (while t
+            (condition-case nil
+                (throw 'done (macrostep-environment-at-point-1))
+              (macrostep-grab-environment-failed
+               (condition-case nil
+                   (backward-sexp)
+                 (scan-error (backward-up-list)))))))))))
 
 (defun macrostep-environment-at-point-1 ()
   "Attempt to extract the macro environment that would be active at point.
@@ -1036,10 +1036,10 @@ should be dynamically let-bound around calls to this function."
    ((listp sexp)
     ;; Print quoted and quasiquoted forms nicely.
     (let ((head (car sexp)))
-      (cond ((and (eq head 'quote)	; quote
-		  (= (length sexp) 2))
-	     (insert "'")
-	     (macrostep-print-sexp (cadr sexp)))
+      (cond ((and (eq head 'quote)      ; quote
+                  (= (length sexp) 2))
+             (insert "'")
+             (macrostep-print-sexp (cadr sexp)))
 
             ((and (eq head '\`)         ; backquote
                   (= (length sexp) 2))
@@ -1052,12 +1052,12 @@ should be dynamically let-bound around calls to this function."
                (insert "`"))
              (macrostep-print-sexp (cadr sexp)))
 
-	    ((and (memq head '(\, \,@)) ; unquote
-		  (= (length sexp) 2))
-	     (princ head (current-buffer))
-	     (macrostep-print-sexp (cadr sexp)))
+            ((and (memq head '(\, \,@)) ; unquote
+                  (= (length sexp) 2))
+             (princ head (current-buffer))
+             (macrostep-print-sexp (cadr sexp)))
 
-	    (t				; other list form
+            (t                          ; other list form
              (cl-destructuring-bind (macro? . environment)
                  (or (assq sexp macrostep-collected-macro-form-alist)
                      '(nil . nil))
@@ -1110,12 +1110,12 @@ fontified using the same face (modulo the number of faces; see
 `macrostep-gensym-faces')."
   (or (get symbol 'macrostep-gensym-face)
       (progn
-	(if (not macrostep-gensyms-this-level)
-	    (setq macrostep-gensym-depth (1+ macrostep-gensym-depth)
-		  macrostep-gensyms-this-level t))
-	(let ((face (ring-ref macrostep-gensym-faces macrostep-gensym-depth)))
-	  (put symbol 'macrostep-gensym-face face)
-	  face))))
+        (if (not macrostep-gensyms-this-level)
+            (setq macrostep-gensym-depth (1+ macrostep-gensym-depth)
+                  macrostep-gensyms-this-level t))
+        (let ((face (ring-ref macrostep-gensym-faces macrostep-gensym-depth)))
+          (put symbol 'macrostep-gensym-face face)
+          face))))
 
 
 (provide 'macrostep)

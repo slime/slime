@@ -103,17 +103,17 @@ The secondary value indicates the absence of an entry."
   (flet ((send (value)
            (let ((id (and *record-repl-results*
                           (save-presented-object value))))
-	     (send-to-emacs `(:presentation-start ,id :repl-result))
+             (send-to-emacs `(:presentation-start ,id :repl-result))
              (let ((string (prin1-to-string value)))
                (if (> (length string) 10000)
                    (loop for i below (length string) by 10000
                          do (send-to-emacs `(:write-string ,(subseq string i (min (length string)
-                                                                                  (+ i 10000))) 
+                                                                                  (+ i 10000)))
                                              :repl-result)))
-	           (send-to-emacs `(:write-string ,string :repl-result))))
-	     (send-to-emacs `(:presentation-end ,id :repl-result))
-	     (send-to-emacs `(:write-string ,(string #\Newline)
-			      :repl-result)))))
+                   (send-to-emacs `(:write-string ,string :repl-result))))
+             (send-to-emacs `(:presentation-end ,id :repl-result))
+             (send-to-emacs `(:write-string ,(string #\Newline)
+                              :repl-result)))))
     (fresh-line)
     (really-finish-output *standard-output*)
     (if (null values)
@@ -145,24 +145,24 @@ The secondary value indicates the absence of an entry."
 (defun menu-choices-for-presentation-id (id)
   (multiple-value-bind (ob presentp) (lookup-presented-object id)
     (cond ((not presentp) 'not-present)
-	  (t
-	   (let ((menu-and-actions (menu-choices-for-presentation ob)))
-	     (setq *presentation-active-menu* (cons id menu-and-actions))
-	     (mapcar 'car menu-and-actions))))))
+          (t
+           (let ((menu-and-actions (menu-choices-for-presentation ob)))
+             (setq *presentation-active-menu* (cons id menu-and-actions))
+             (mapcar 'car menu-and-actions))))))
 
 (defun swank-ioify (thing)
   (cond ((keywordp thing) thing)
-	((and (symbolp thing)(not (find #\: (symbol-name thing))))
-	 (intern (symbol-name thing) 'swank-io-package))
-	((consp thing) (cons (swank-ioify (car thing))
-			     (swank-ioify (cdr thing))))
-	(t thing)))
+        ((and (symbolp thing)(not (find #\: (symbol-name thing))))
+         (intern (symbol-name thing) 'swank-io-package))
+        ((consp thing) (cons (swank-ioify (car thing))
+                             (swank-ioify (cdr thing))))
+        (t thing)))
 
 (defun execute-menu-choice-for-presentation-id (id count item)
   (let ((ob (lookup-presented-object id)))
     (assert (equal id (car *presentation-active-menu*)) ()
-	    "Bug: Execute menu call for id ~a  but menu has id ~a"
-	    id (car *presentation-active-menu*))
+            "Bug: Execute menu call for id ~a  but menu has id ~a"
+            id (car *presentation-active-menu*))
     (let ((action (second (nth (1- count) (cdr *presentation-active-menu*)))))
       (swank-ioify (funcall action item ob id)))))
 
@@ -173,64 +173,64 @@ The secondary value indicates the absence of an entry."
 ;; Pathname
 (defmethod menu-choices-for-presentation ((ob pathname))
   (let* ((file-exists (ignore-errors (probe-file ob)))
-	 (lisp-type (make-pathname :type "lisp"))
-	 (source-file (and (not (member (pathname-type ob) '("lisp" "cl")
-					:test 'equal))
-			   (let ((source (merge-pathnames lisp-type ob)))
-			     (and (ignore-errors (probe-file source))
-				  source))))
-	 (fasl-file (and file-exists
-			 (equal (ignore-errors
-				  (namestring
-				   (truename
-				    (compile-file-pathname
-				     (merge-pathnames lisp-type ob)))))
-				(namestring (truename ob))))))
+         (lisp-type (make-pathname :type "lisp"))
+         (source-file (and (not (member (pathname-type ob) '("lisp" "cl")
+                                        :test 'equal))
+                           (let ((source (merge-pathnames lisp-type ob)))
+                             (and (ignore-errors (probe-file source))
+                                  source))))
+         (fasl-file (and file-exists
+                         (equal (ignore-errors
+                                  (namestring
+                                   (truename
+                                    (compile-file-pathname
+                                     (merge-pathnames lisp-type ob)))))
+                                (namestring (truename ob))))))
     (remove nil
-	    (list*
-	     (and (and file-exists (not fasl-file))
-		  (list "Edit this file"
-			(lambda(choice object id)
-			  (declare (ignore choice id))
-			  (ed-in-emacs (namestring (truename object)))
-			  nil)))
-	     (and file-exists
-		  (list "Dired containing directory"
-			(lambda (choice object id)
-			  (declare (ignore choice id))
-			  (ed-in-emacs (namestring
-					(truename
-					 (merge-pathnames
-					  (make-pathname :name "" :type "")
-					  object))))
-			  nil)))
-	     (and fasl-file
-		  (list "Load this fasl file"
-			(lambda (choice object id)
-			  (declare (ignore choice id object))
-			  (load ob)
-			  nil)))
-	     (and fasl-file
-		  (list "Delete this fasl file"
-			(lambda (choice object id)
-			  (declare (ignore choice id object))
-			  (let ((nt (namestring (truename ob))))
-			    (when (y-or-n-p-in-emacs "Delete ~a? " nt)
-			      (delete-file nt)))
-			  nil)))
-	     (and source-file
-		  (list "Edit lisp source file"
-			(lambda (choice object id)
-			  (declare (ignore choice id object))
-			  (ed-in-emacs (namestring (truename source-file)))
-			  nil)))
-	     (and source-file
-		  (list "Load lisp source file"
-			(lambda(choice object id)
-			  (declare (ignore choice id object))
-			  (load source-file)
-			  nil)))
-	     (and (next-method-p) (call-next-method))))))
+            (list*
+             (and (and file-exists (not fasl-file))
+                  (list "Edit this file"
+                        (lambda(choice object id)
+                          (declare (ignore choice id))
+                          (ed-in-emacs (namestring (truename object)))
+                          nil)))
+             (and file-exists
+                  (list "Dired containing directory"
+                        (lambda (choice object id)
+                          (declare (ignore choice id))
+                          (ed-in-emacs (namestring
+                                        (truename
+                                         (merge-pathnames
+                                          (make-pathname :name "" :type "")
+                                          object))))
+                          nil)))
+             (and fasl-file
+                  (list "Load this fasl file"
+                        (lambda (choice object id)
+                          (declare (ignore choice id object))
+                          (load ob)
+                          nil)))
+             (and fasl-file
+                  (list "Delete this fasl file"
+                        (lambda (choice object id)
+                          (declare (ignore choice id object))
+                          (let ((nt (namestring (truename ob))))
+                            (when (y-or-n-p-in-emacs "Delete ~a? " nt)
+                              (delete-file nt)))
+                          nil)))
+             (and source-file
+                  (list "Edit lisp source file"
+                        (lambda (choice object id)
+                          (declare (ignore choice id object))
+                          (ed-in-emacs (namestring (truename source-file)))
+                          nil)))
+             (and source-file
+                  (list "Load lisp source file"
+                        (lambda(choice object id)
+                          (declare (ignore choice id object))
+                          (load source-file)
+                          nil)))
+             (and (next-method-p) (call-next-method))))))
 
 (defmethod menu-choices-for-presentation ((ob function))
   (list (list "Disassemble"

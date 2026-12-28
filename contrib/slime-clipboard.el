@@ -49,21 +49,21 @@ debugger to add the object at point to the clipboard."
 
 (defun slime-clipboard-add (exp package)
   "Add an object to the clipboard."
-  (interactive (list (slime-read-from-minibuffer 
+  (interactive (list (slime-read-from-minibuffer
                       "Add to clipboard (evaluated): "
                       (slime-sexp-at-point))
-		     (slime-current-package)))
+                     (slime-current-package)))
   (slime-clipboard-add-internal `(:string ,exp ,package)))
 
 (defun slime-clipboard-add-internal (datum)
-  (slime-eval-async `(swank-clipboard:add ',datum) 
-		    (lambda (result) (message "%s" result))))
+  (slime-eval-async `(swank-clipboard:add ',datum)
+                    (lambda (result) (message "%s" result))))
 
 (defun slime-clipboard-display ()
   "Display the content of the clipboard."
   (interactive)
-  (slime-eval-async `(swank-clipboard:entries) 
-		    #'slime-clipboard-display-entries))
+  (slime-eval-async `(swank-clipboard:entries)
+                    #'slime-clipboard-display-entries))
 
 (defun slime-clipboard-display-entries (entries)
   (slime-with-popup-buffer ((slime-buffer-name :clipboard)
@@ -110,63 +110,63 @@ debugger to add the object at point to the clipboard."
   "Delete the current entry from the clipboard."
   (interactive (list (slime-clipboard-entry-at-point)))
   (slime-eval-async `(swank-clipboard:delete-entry ,entry)
-		    (lambda (result) 
-		      (slime-clipboard-redisplay)
-		      (message "%s" result))))
+                    (lambda (result)
+                      (slime-clipboard-redisplay)
+                      (message "%s" result))))
 
 (defun slime-clipboard-ref ()
   "Ask for a clipboard entry number and insert a reference to it."
   (interactive)
   (slime-clipboard-read-entry-number #'slime-clipboard-insert-ref))
-  
+
 ;; insert a reference to clipboard entry ENTRY at point.  The text
 ;; receives a special 'display property to make it look nicer.  We
 ;; remove this property in a modification when a user tries to modify
 ;; he real text.
 (defun slime-clipboard-insert-ref (entry)
-  (cl-destructuring-bind (ref . string) 
+  (cl-destructuring-bind (ref . string)
       (slime-eval `(swank-clipboard:entry-to-ref ,entry))
     (slime-insert-propertized
      `(display ,(format "#@%d%s" ref string)
-	       modification-hooks (slime-clipboard-ref-modified)
-	       rear-nonsticky t)
+               modification-hooks (slime-clipboard-ref-modified)
+               rear-nonsticky t)
      (format "(swank-clipboard::clipboard-ref %d)" ref))))
 
 (defun slime-clipboard-ref-modified (start end)
   (when (get-text-property start 'display)
     (let ((inhibit-modification-hooks t))
       (save-excursion
-	(goto-char start)
-	(cl-destructuring-bind (dstart dend) (slime-property-bounds 'display)
-	  (unless (and (= start dstart) (= end dend))
-	    (remove-list-of-text-properties 
-	     dstart dend '(display modification-hooks))))))))
+        (goto-char start)
+        (cl-destructuring-bind (dstart dend) (slime-property-bounds 'display)
+          (unless (and (= start dstart) (= end dend))
+            (remove-list-of-text-properties
+             dstart dend '(display modification-hooks))))))))
 
 ;; Read a entry number.
 ;; Written in CPS because the display the clipboard before reading.
 (defun slime-clipboard-read-entry-number (k)
-  (slime-eval-async 
-   `(swank-clipboard:entries) 
+  (slime-eval-async
+   `(swank-clipboard:entries)
    (slime-rcurry
     (lambda (entries window-config k)
       (slime-clipboard-display-entries entries)
       (let ((entry (unwind-protect
-		       (read-from-minibuffer "Entry number: " nil nil t)
-		     (set-window-configuration window-config))))
-	(funcall k entry)))
+                       (read-from-minibuffer "Entry number: " nil nil t)
+                     (set-window-configuration window-config))))
+        (funcall k entry)))
     (current-window-configuration)
     k)))
 
 (defun slime-clipboard-add-from-inspector ()
   (interactive)
   (let ((part (or (get-text-property (point) 'slime-part-number)
-		  (error "No part at point"))))
+                  (error "No part at point"))))
     (slime-clipboard-add-internal `(:inspector ,part))))
 
 (defun slime-clipboard-add-from-sldb ()
   (interactive)
-  (slime-clipboard-add-internal 
-   `(:sldb ,(sldb-frame-number-at-point) 
-	   ,(sldb-var-number-at-point))))
+  (slime-clipboard-add-internal
+   `(:sldb ,(sldb-frame-number-at-point)
+           ,(sldb-var-number-at-point))))
 
 (provide 'slime-clipboard)

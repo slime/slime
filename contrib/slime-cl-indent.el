@@ -666,12 +666,12 @@ opening parenthesis of the loop."
             (forward-sexp 1)
             (backward-sexp 1)
             (if (eql (char-after) ?\()
-		(if (or (not maybe-split) (= line (line-number-at-pos)))
-		    'simple
-		    'simple/split)
+                (if (or (not maybe-split) (= line (line-number-at-pos)))
+                    'simple
+                    'simple/split)
               (if (or (not maybe-split) (= line (line-number-at-pos)))
-		  'extended
-		  'extended/split))))
+                  'extended
+                  'extended/split))))
       (error
        (if comment-split
            'simple/split
@@ -1649,7 +1649,7 @@ Cause subsequent clauses to be indented.")
 (defun common-lisp-indent-if*
     (_path parse-state indent-point _sexp-column _normal-indent)
   (list (common-lisp-indent-if*-1 parse-state indent-point)
-	(common-lisp-indent-parse-state-start parse-state)))
+        (common-lisp-indent-parse-state-start parse-state)))
 
 (defun common-lisp-indent-if*-1 (parse-state indent-point)
   (catch 'return-indentation
@@ -1658,19 +1658,19 @@ Cause subsequent clauses to be indented.")
       ;; base column for indentation
       (goto-char (common-lisp-indent-parse-state-start parse-state))
       (let ((if*-start-column (current-column)))
-	(common-lisp-indent-if*-advance-past-keyword-on-line)
-	(let* ((case-fold-search t)
-	       (if*-first-clause (point))
-	       (previous-expression-start
+        (common-lisp-indent-if*-advance-past-keyword-on-line)
+        (let* ((case-fold-search t)
+               (if*-first-clause (point))
+               (previous-expression-start
                 (common-lisp-indent-parse-state-prev parse-state))
-	       (default-value (current-column))
-	       (if*-body-p nil)
-	       (if*-body-indentation nil))
-	  ;; Determine context of this if* clause, starting with the
-	  ;; expression immediately preceding the line we're trying to indent
-	  (goto-char previous-expression-start)
-	  ;; Handle a body-introducing-clause which ends a line specially.
-	  (back-to-indentation)
+               (default-value (current-column))
+               (if*-body-p nil)
+               (if*-body-indentation nil))
+          ;; Determine context of this if* clause, starting with the
+          ;; expression immediately preceding the line we're trying to indent
+          (goto-char previous-expression-start)
+          ;; Handle a body-introducing-clause which ends a line specially.
+          (back-to-indentation)
           (if (< (point) if*-first-clause)
               (goto-char if*-first-clause))
           ;; Found start of if* clause preceding the one we're trying

@@ -56,8 +56,8 @@
 
 (defimplementation create-socket (host port &key backlog)
   (let ((socket (make-instance 'sb-bsd-sockets:inet-socket
-			       :type :stream
-			       :protocol :tcp)))
+                               :type :stream
+                               :protocol :tcp)))
     (setf (sb-bsd-sockets:sockopt-reuse-address socket) t)
     (sb-bsd-sockets:socket-bind socket (resolve-hostname host) port)
     (sb-bsd-sockets:socket-listen socket (or backlog 5))
@@ -84,7 +84,7 @@
                                      :input t ;; bogus
                                      :buffering buffering ;; bogus
                                      :element-type (if external-format
-                                                       'character 
+                                                       'character
                                                      '(unsigned-byte 8))
                                      :external-format external-format
                                      ))
@@ -95,7 +95,7 @@
 
 (defvar *external-format-to-coding-system*
   '((:iso-8859-1
-     "latin-1" "latin-1-unix" "iso-latin-1-unix" 
+     "latin-1" "latin-1-unix" "iso-latin-1-unix"
      "iso-8859-1" "iso-8859-1-unix")
     (:utf-8 "utf-8" "utf-8-unix")))
 
@@ -183,7 +183,7 @@
        ;; ;; compiler::*current-form*
        ;; (if compiler::*current-function*
        ;;     (make-location (list :file *compile-filename*)
-       ;;                    (list :function-name   
+       ;;                    (list :function-name
        ;;                          (symbol-name
        ;;                           (slot-value compiler::*current-function*
        ;;                                       'compiler::name))))
@@ -283,8 +283,8 @@
         )
     (with-open-file (s file :direction :output :if-exists :overwrite)
       (do ((line (read-line stream nil) (read-line stream nil)))
-	  ((not line))
-	(write-line line s)))
+          ((not line))
+        (write-line line s)))
     (unwind-protect
         (progn
           (multiple-value-setq (output-truename warnings-p failure-p)
@@ -500,15 +500,15 @@
     (setf frame (si::decode-ihs-env (second frame)))
     (dolist (record frame)
       (let* ((record0 (car record))
-	     (record1 (cdr record)))
-	(cond ((or (symbolp record0) (stringp record0))
-	       (setq variables (acons record0 record1 variables)))
-	      ((not (mkcl:fixnump record0))
-	       (push record1 functions))
-	      ((symbolp record1)
-	       (push record1 blocks))
-	      (t
-	       ))))
+             (record1 (cdr record)))
+        (cond ((or (symbolp record0) (stringp record0))
+               (setq variables (acons record0 record1 variables)))
+              ((not (mkcl:fixnump record0))
+               (push record1 functions))
+              ((symbolp record1)
+               (push record1 blocks))
+              (t
+               ))))
     (values functions blocks variables)))
 
 (defimplementation print-frame (frame stream)
@@ -633,7 +633,7 @@
    (typecase obj
      (function
       (multiple-value-bind (file pos) (ignore-errors (si::compiled-function-file obj))
-        (if (and file pos) 
+        (if (and file pos)
             (make-location
               `(:file ,(if (stringp file) file (namestring file)))
               `(:end-position ,pos) ;; `(:position ,pos)
@@ -726,7 +726,7 @@
     *read-eval*
     *read-suppress*
     ))
-  
+
 (defun thread-local-default-bindings ()
   (let (local)
     (dolist (var +default-thread-local-variables+ local)
@@ -736,10 +736,10 @@
 ;; mkcl doesn't have weak pointers
 (defimplementation spawn (fn &key name initial-bindings)
   (let* ((local-defaults (thread-local-default-bindings))
-         (thread 
+         (thread
           ;;(mt:make-thread :name name)
           (mt:make-thread :name name
-                          :initial-bindings (nconc initial-bindings 
+                          :initial-bindings (nconc initial-bindings
                                                    local-defaults))
            )
          (id (next-thread-id)))
@@ -895,7 +895,7 @@
          (setf (mailbox.locked-by mbox) mt:*thread*)
          (let* ((q (mailbox.queue mbox))
                 (tail (member-if test q)))
-           (when tail 
+           (when tail
              (setf (mailbox.queue mbox) (nconc (ldiff q tail) (cdr tail)))
              (setf (mailbox.locked-by mbox) nil)
              ;;(format t "~&thread ~S received: ~S~%" mt:*thread* (car tail))

@@ -14,10 +14,10 @@
   (:import-from :java
                 #:jcall #:jstatic
                 #:jmethod
-                #:jfield 
+                #:jfield
                 #:jconstructor
                 #:jnew-array #:jarray-length #:jarray-ref #:jnew-array-from-array
-                #:jclass #:jnew #:java-object 
+                #:jclass #:jnew #:java-object
                 ;; be conservative and add any import java functions only for later lisps
                 #+#.(swank/backend:with-symbol 'jfield-name 'java) #:jfield-name
                 #+#.(swank/backend:with-symbol 'jinstance-of-p 'java) #:jinstance-of-p
@@ -39,7 +39,7 @@
   ;;; Probe and load ABCL-INTROSPECT pushing to *FEATURES* on success
   ;;; allowing us to conditionalize usage via `#+abcl-introspect` forms.
   (when (ignore-errors (and
-                        (fboundp '(setf sys::function-plist)) 
+                        (fboundp '(setf sys::function-plist))
                         (progn
                           (require :abcl-introspect)
                           (find "ABCL-INTROSPECT" *modules* :test
@@ -98,9 +98,9 @@
   (format stream ">")
   nil)
 
-;;; TODO: move such invocations out of toplevel?  
+;;; TODO: move such invocations out of toplevel?
 (eval-when (:load-toplevel)
-  (unless (get 'sys::%print-unreadable-object 'swank/backend::slime-wrap) 
+  (unless (get 'sys::%print-unreadable-object 'swank/backend::slime-wrap)
     (wrap 'sys::%print-unreadable-object :more-informative :replace '%print-unreadable-object-java-too)))
 
 (defimplementation call-with-compilation-hooks (function)
@@ -454,7 +454,7 @@
 
 (defimplementation call-with-debugging-environment (debugger-loop-fn)
   (let* ((magic-token (intern "SWANK-DEBUGGER-HOOK" 'swank))
-         (*sldb-topframe* 
+         (*sldb-topframe*
            (or
             (second (member magic-token
                             #+abcl-introspect sys::*saved-backtrace*
@@ -490,9 +490,9 @@
   (flet ((gensymp (s) (and (symbolp s) (null (symbol-package s))))
          (invokep (s)  (and (symbolp s) (eq s (jss-p)))))
     (let ((method
-            (swank/match::select-match 
+            (swank/match::select-match
              form
-             (((LAMBDA ((#'gensymp a) &REST (#'gensymp b)) 
+             (((LAMBDA ((#'gensymp a) &REST (#'gensymp b))
                  ((#'invokep fun) (#'stringp c) (#'gensymp d) (#'gensymp e) . args)) . args) '=> c)
              (other nil))))
       method)))
@@ -504,7 +504,7 @@
 
 ;; Use princ cs write-string for lisp frames as it respects (print-object (function t))
 ;; Rewrite jss expansions to their unexpanded state
-;; Show java exception frames up to where a java exception happened with a "!" 
+;; Show java exception frames up to where a java exception happened with a "!"
 ;; Check if a java class corresponds to a lisp function and tell us if to
 (defvar *debugger-package* (find-package 'cl-user))
 
@@ -512,7 +512,7 @@
 (defimplementation print-frame (frame stream)
   ;; make clear which functions aren't Common Lisp. Otherwise uses
   ;; default package, which is invisible
-  (let ((*package* (or *debugger-package* *package*))) 
+  (let ((*package* (or *debugger-package* *package*)))
     (if (typep frame 'sys::lisp-stack-frame)
         (if (not (jss-p))
             (princ (system:frame-to-list frame) stream)
@@ -524,7 +524,7 @@
                         for (el . rest) on form
                         for method =  (swank/abcl::matches-jss-call el)
                         do
-                           (cond (method 
+                           (cond (method
                                   (format stream "(#~s ~{~s~^~})" method (cdr el)))
                                  (t
                                   (prin1 el stream)))
@@ -571,7 +571,7 @@
   (or (and (are-there-locals? frame index)
            (let ((locals (abcl-introspect/sys:find-locals index (backtrace 0 (1+ index)))))
              (let ((argcount (length (cdr (nth-frame-list index))))
-                   (them 
+                   (them
                      (let ((operator (jss::get-java-field (nth-frame index) "operator" t)))
                        (let* ((env (and (jss::jtypep operator 'lisp.closure)
                                         (jss::get-java-field operator "environment" t)))
@@ -579,12 +579,12 @@
                          (declare (ignore closed-count))
                                         ; FIXME closed-over are in parts but also in locals
                                         ; FIXME closed-over are in compiled functions to but are value of internal field
-                                        ; environment is the enviromnet of 
+                                        ; environment is the enviromnet of
                          (loop for (kind symbol value) in (caar locals)
                                when (eq kind :lexical-variable)
                                         ; FIXME should I qualify each by whether arg, closed-over, let-bound?
-                                 collect (list :name symbol 
-                                               :id 0        
+                                 collect (list :name symbol
+                                               :id 0
                                                :value value))))))
                (declare (ignore argcount))
                (reverse them))))))
@@ -597,7 +597,7 @@
           ;;; We include the arguments to the frame to the list of
           ;;; locals.  TODO: figure out if there is a better place,
           ;;; and at least decorate arguments differently from locals
-          (frame-arguments 
+          (frame-arguments
             (loop
               :with frame = (nth-frame-list index)
               :with operator = (first frame)
@@ -609,7 +609,7 @@
                                   :not-available)
               :for value :in values
               :for id from 0
-              :collecting (list 
+              :collecting (list
                            :name (if (not (keywordp arglist)) ;; FIXME: WHat does this do?
                                      (format nil "arg-~a" (first (nth id arglist)))
                                      (format nil "arg~A" id))
@@ -636,9 +636,9 @@
 
 (defun frame-function (frame)
   (let ((list (sys::frame-to-list frame)))
-    (cond 
+    (cond
       ((keywordp (car list))
-       (find (getf list :method) 
+       (find (getf list :method)
              (jcall "getDeclaredMethods" (jclass (getf list :class)))
              :key (lambda(e)(jcall "getName" e)) :test 'equal))
       (t (car list) ))))
@@ -725,7 +725,7 @@
 (defun implementation-source-location (arg)
   (let ((function (cond ((functionp arg)
                          arg)
-                        ((and (symbolp arg) (fboundp arg)) 
+                        ((and (symbolp arg) (fboundp arg))
                          (or (symbol-function arg) (macro-function arg))))))
     (when (typep function 'generic-function)
       (setf function (mop::funcallable-instance-function function)))
@@ -741,9 +741,9 @@
               ;; look for java source
               (let* ((partial-path   (substitute #\/ #\. class))
                      (java-path (concatenate 'string partial-path ".java"))
-                     (found-in-source-path (find-file-in-path java-path *source-path*))) 
+                     (found-in-source-path (find-file-in-path java-path *source-path*)))
                 ;; snippet for finding the internal class within the file
-                (if found-in-source-path 
+                (if found-in-source-path
                     `((:primitive ,local)
                       (:location ,found-in-source-path
                                  (:line 0)
@@ -756,7 +756,7 @@
                     ;; <https://github.com/m0smith/dotfiles/blob/master/.emacs.d/site-lisp/jdc.el>
                     ;; with jad <https://github.com/moparisthebest/jad>
                     ;; Also (setq sys::*disassembler* "jad -a -p")
-                    (let ((class-in-source-path 
+                    (let ((class-in-source-path
                             (find-file-in-path (concatenate 'string partial-path ".class") *source-path*)))
                       ;; no snippet, since internal class is in its own file
                       (when class-in-source-path
@@ -770,7 +770,7 @@
 (defun symbol-defined-in-java (symbol)
   (loop  with internal-name1 = (jcall "replaceAll" (jcall "replaceAll" (string symbol) "\\*" "") "-" "_")
          with internal-name2 = (jcall "replaceAll" (jcall "replaceAll" (string symbol) "\\*" "_") "-" "_")
-         for class in 
+         for class in
                    (load-time-value (mapcar
                                      'jclass
                                      '("org.armedbear.lisp.Package"
@@ -781,7 +781,7 @@
                                        "org.armedbear.lisp.Lisp"
                                        "org.armedbear.lisp.Pathname"
                                        "org.armedbear.lisp.Site")))
-           thereis 
+           thereis
            (or (get-declared-field class internal-name1)
                (get-declared-field class internal-name2))))
 
@@ -872,7 +872,7 @@
 
 (defmethod source-location ((method method))
   #+abcl-introspect
-  (let ((found 
+  (let ((found
           (find `(:method ,@(sys::method-spec-list method))
                 (get (function-name method) 'sys::source)
                 :key 'car :test 'equalp)))
@@ -917,7 +917,7 @@
           (search-path-property "sun.boot.class.path")))
 
 (defvar *source-path*
-  (remove nil 
+  (remove nil
           (append (search-path-property "user.dir")
                   (jdk-source-path)
                   ;; include lib jar files. contrib has lisp code. Would be good to build abcl.jar with source code as well
@@ -1004,9 +1004,9 @@
   (if (probe-file path)
       path
       (if (search "/org/armedbear/lisp" path :test 'string=)
-          (let ((jarpath (format nil "jar:file:~a!~a" (namestring (sys::find-system-jar)) 
+          (let ((jarpath (format nil "jar:file:~a!~a" (namestring (sys::find-system-jar))
                                  (subseq path (search "/org/armedbear/lisp" path)))))
-            (if (probe-file jarpath) 
+            (if (probe-file jarpath)
                 jarpath
                 path))
           path)))
@@ -1104,7 +1104,7 @@
                               (mop:method-generic-function caller))))
                    (mapcar (lambda(s) (slime-location-from-source-annotation thing s))
                            (remove `(:method ,@(sys::method-spec-list caller))
-                                   (get 
+                                   (get
                                     (if (consp name) (second name) name)
                                     'sys::source)
                                    :key 'car :test-not 'equalp)))
@@ -1122,8 +1122,8 @@
   "If t then invoking hyperspec within the inspector browses the hyperspec in an emacs buffer, otherwise respecting the value of browse-url-browser-function")
 
 (defun hyperspec-do (name)
-  (let ((form `(let ((browse-url-browser-function 
-                       ,(if *slime-inspector-hyperspec-in-browser* 
+  (let ((form `(let ((browse-url-browser-function
+                       ,(if *slime-inspector-hyperspec-in-browser*
                             '(lambda(a v) (eww a))
                             'browse-url-browser-function)))
                  (slime-hyperdoc-lookup ,name))))
@@ -1142,7 +1142,7 @@
                       (jcall "getClass" o))))
     (let ((parts (sys:inspected-parts o)))
       `((:label "Type: ") (:value ,(or class type)) (:Newline)
-        ,@(if jclass 
+        ,@(if jclass
               `((:label "Java type: ") (:value ,jclass) (:newline)))
         ,@(if parts
               (loop :for (label . value) :in parts
@@ -1155,7 +1155,7 @@
                     (with-output-to-string (desc) (describe o desc))))))))
 
 (defmethod emacs-inspect ((string string))
-  (swank::lcons* 
+  (swank::lcons*
    '(:label "Value: ")  `(:value ,string ,(concatenate 'string "\"" string "\""))  '(:newline)
    #+abcl-introspect ;; ??? This doesn't appear depend on ABCL-INTROSPECT.  Why disable?
    `(:action "[Edit in emacs buffer]" ,(lambda() (swank::ed-in-emacs `(:string ,string))))
@@ -1164,7 +1164,7 @@
        `(:line "Names java class" ,(jclass string))
        "")
    #+abcl-introspect
-   (if (and (jss-p) 
+   (if (and (jss-p)
             (stringp (funcall (intern "LOOKUP-CLASS-NAME" :jss) string :return-ambiguous t :muffle-warning t)))
        `(:multiple
          (:label "Abbreviates java class: ")
@@ -1184,10 +1184,10 @@
                                       (ignore-errors (find-class found))))
                           collect found)))
      (if symbols
-         `(:multiple (:label "Names symbols: ") 
+         `(:multiple (:label "Names symbols: ")
                      ,@(loop for s in symbols
                              collect
-                             (Let ((*package* (find-package :keyword))) 
+                             (Let ((*package* (find-package :keyword)))
                                `(:value ,s ,(prin1-to-string s))) collect " ") (:newline))
          ""))
    (call-next-method)))
@@ -1197,7 +1197,7 @@
   (append (call-next-method)
           (list '(:newline) '(:label "Stack trace")
                 '(:newline)
-                (let ((w (jnew "java.io.StringWriter"))) 
+                (let ((w (jnew "java.io.StringWriter")))
                   (jcall "printStackTrace" (java:java-exception-cause o) (jnew "java.io.PrintWriter" w))
                   (jcall "toString" w)))))
 
@@ -1206,20 +1206,20 @@
 (defmethod emacs-inspect ((o system::environment))
   (let ((parts (sys::environment-parts o)))
     (let ((lexicals (mapcar 'cdr (remove :lexical-variable parts :test-not 'eq :key 'car)))
-	  (specials (mapcar 'cdr (remove :special parts :test-not 'eq :key 'car)))
-	  (functions (mapcar 'cdr (remove :lexical-function parts :test-not 'eq :key 'car))))
-      `(,@(if lexicals  
-	      (list* '(:label "Lexicals:") '(:newline) 
-		     (loop for (var value) in lexicals 
-			   append `("  " (:label ,(format nil "~s" var)) ": " (:value ,value) (:newline)))))
-	,@(if functions  
-	      (list* '(:label "Functions:") '(:newline)
-		     (loop for (var value) in functions 
-			   append `("  "(:label ,(format nil "~s" var)) ": " (:value ,value) (:newline)))))
-	,@(if specials  
-	      (list* '(:label "Specials:") '(:newline) 
-		     (loop for (var value) in specials 
-			   append `("  " (:label ,(format nil "~s" var)) ": " (:value ,value) (:newline)))))))))
+          (specials (mapcar 'cdr (remove :special parts :test-not 'eq :key 'car)))
+          (functions (mapcar 'cdr (remove :lexical-function parts :test-not 'eq :key 'car))))
+      `(,@(if lexicals
+              (list* '(:label "Lexicals:") '(:newline)
+                     (loop for (var value) in lexicals
+                           append `("  " (:label ,(format nil "~s" var)) ": " (:value ,value) (:newline)))))
+        ,@(if functions
+              (list* '(:label "Functions:") '(:newline)
+                     (loop for (var value) in functions
+                           append `("  "(:label ,(format nil "~s" var)) ": " (:value ,value) (:newline)))))
+        ,@(if specials
+              (list* '(:label "Specials:") '(:newline)
+                     (loop for (var value) in specials
+                           append `("  " (:label ,(format nil "~s" var)) ": " (:value ,value) (:newline)))))))))
 
 (defmethod emacs-inspect ((slot mop::slot-definition))
   `("Name: "
@@ -1394,7 +1394,7 @@
     append
     (loop for this across fields
           for pre = (subseq (jcall "toString" this)
-                            0 
+                            0
                             (1+ (position #\. (jcall "toString" this)  :from-end t)))
           collect "  "
           collect (list :value this pre)
@@ -1431,8 +1431,8 @@
         (has-interfaces (plusp (length (jclass-interfaces class))))
         (fields (inspector-java-fields class))
         (path (jcall "replaceFirst"
-                     (jcall "replaceFirst"  
-                            (jcall "toString" (jcall "getResource" 
+                     (jcall "replaceFirst"
+                            (jcall "toString" (jcall "getResource"
                                                      class
                                                      (concatenate 'string
                                                                   "/" (substitute #\/ #\. (jcall "getName" class))
@@ -1444,7 +1444,7 @@
                          `(:value ,path)
                          " "
                          `(:action "[open in emacs buffer]" ,(lambda() (swank::ed-in-emacs `( ,path)))) '(:newline)))
-      ,@(if has-superclasses 
+      ,@(if has-superclasses
             (list* '(:label "Superclasses: ") (butlast (loop for super = (jclass-superclass class) then (jclass-superclass super)
                                                              while super collect (list :value super (jcall "getName" super)) collect ", "))))
       ,@(if has-interfaces
@@ -1522,12 +1522,12 @@
             (all (sys::dd-slots structure-def))
             (inherited (set-difference all direct)))
        `((:label "Direct slots: ") (:newline)
-         ,@(loop for slotdef in direct  
+         ,@(loop for slotdef in direct
                  append `("  " ,@(parts-for-structure-def-slot slotdef)
                                (:newline)))
-         ,@(if inherited 
+         ,@(if inherited
                (append '((:label "Inherited slots: ") (:newline))
-                       (loop for slotdef in inherited  
+                       (loop for slotdef in inherited
                              append `("  " (:label ,(string-downcase (string (sys::dsd-name slotdef))))
                                            (:value ,slotdef "slot definition")
                                            (:newline))))))))))

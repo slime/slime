@@ -13,27 +13,27 @@
    (unless (slime-typeout-tty-only-p)
      (add-hook 'slime-connected-hook 'slime-ensure-typeout-frame)
      (add-hook 'slime-autodoc-mode-hook 'slime-typeout-wrap-autodoc)
-     (cl-loop for (var value) in 
+     (cl-loop for (var value) in
               '((slime-message-function slime-typeout-message)
                 (slime-background-message-function slime-typeout-message))
               do (slime-typeout-frame-init-var var value))))
   (:on-unload
    (remove-hook 'slime-connected-hook 'slime-ensure-typeout-frame)
    (remove-hook 'slime-autodoc-mode-hook 'slime-typeout-wrap-autodoc)
-   (cl-loop for (var value) in slime-typeout-frame-unbind-stack 
+   (cl-loop for (var value) in slime-typeout-frame-unbind-stack
             do (cond ((eq var 'slime-unbound) (makunbound var))
                      (t (set var value))))
    (setq slime-typeout-frame-unbind-stack nil)))
 
 (defun slime-typeout-frame-init-var (var value)
   (push (list var (if (boundp var) (symbol-value var) 'slime-unbound))
-	slime-typeout-frame-unbind-stack)
+        slime-typeout-frame-unbind-stack)
   (set var value))
 
 (defun slime-typeout-tty-only-p ()
   (cond ((featurep 'xemacs)
-	 (null (remove 'tty (mapcar #'device-type (console-device-list)))))
-	(t (not (window-system)))))
+         (null (remove 'tty (mapcar #'device-type (console-device-list)))))
+        (t (not (window-system)))))
 
 
 ;;;; Typeout frame
@@ -63,8 +63,8 @@
     (let ((inhibit-read-only t)
           (msg (apply #'format format-string format-args)))
       (unless (string= msg "")
-	(erase-buffer)
-	(insert msg)))))
+        (erase-buffer)
+        (insert msg)))))
 
 (defun slime-typeout-message (format-string &rest format-args)
   (apply #'slime-typeout-message-aux format-string format-args))

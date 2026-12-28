@@ -31,21 +31,21 @@
 ;;      pattern => expression
 ;;      ...)
 ;;
-;;  pattern ->  constant		;egs  1, #\x, #c(1.0 1.1)
+;;  pattern ->  constant                ;egs  1, #\x, #c(1.0 1.1)
 ;;          |   symbol                  ;matches anything
 ;;          |   'anything               ;must be EQUAL
 ;;          |   (pattern = pattern)     ;both patterns must match
 ;;          |   (#'function pattern)    ;predicate test
-;;          |   (pattern . pattern)	;cons cell
+;;          |   (pattern . pattern)     ;cons cell
 ;;
 
 ;;  Example
 ;;
 ;;  (select-match item
-;;      (('if e1 e2 e3) 'if-then-else)				;(1)
-;;      ((#'oddp k)     'an-odd-integer)			;(2)
-;;      (((#'treep tree) = (hd . tl))   'something-else)	;(3)
-;;      (other          'anything-else))			;(4)
+;;      (('if e1 e2 e3) 'if-then-else)                          ;(1)
+;;      ((#'oddp k)     'an-odd-integer)                        ;(2)
+;;      (((#'treep tree) = (hd . tl))   'something-else)        ;(3)
+;;      (other          'anything-else))                        ;(4)
 ;;
 ;;  Notes
 ;;

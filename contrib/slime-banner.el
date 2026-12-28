@@ -22,7 +22,7 @@
 
 (defun slime-startup-message ()
   (when slime-header-line-p
-    (setq header-line-format 
+    (setq header-line-format
           (format "%s  Port: %s  Pid: %s"
                   (slime-lisp-implementation-type)
                   (slime-connection-port (slime-connection))
@@ -30,7 +30,7 @@
   (when (zerop (buffer-size))
     (let ((welcome (concat "; SLIME " slime-version)))
       (if slime-startup-animation
-          (animate-string welcome 0 0) 
+          (animate-string welcome 0 0)
         (insert welcome)))))
 
 (provide 'slime-banner)

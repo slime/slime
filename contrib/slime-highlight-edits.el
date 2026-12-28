@@ -21,7 +21,7 @@
   "Face for displaying edit but not compiled code."
   :group 'slime-mode-faces)
 
-(define-minor-mode slime-highlight-edits-mode 
+(define-minor-mode slime-highlight-edits-mode
   "Minor mode to highlight not-yet-compiled code." nil)
 
 (add-hook 'slime-highlight-edits-mode-on-hook
@@ -32,18 +32,18 @@
 
 (defun slime-highlight-edits-init-buffer ()
   (make-local-variable 'after-change-functions)
-  (add-to-list 'after-change-functions 
+  (add-to-list 'after-change-functions
                'slime-highlight-edits)
   (add-to-list 'slime-before-compile-functions
                'slime-highlight-edits-compile-hook))
 
 (defun slime-highlight-edits-reset-buffer ()
-  (setq after-change-functions  
+  (setq after-change-functions
         (remove 'slime-highlight-edits after-change-functions))
   (slime-remove-edits (point-min) (point-max)))
 
 ;; FIXME: what's the LEN arg for?
-(defun slime-highlight-edits (beg end &optional len) 
+(defun slime-highlight-edits (beg end &optional len)
   (save-match-data
     (when (and (slime-connected-p)
                (not (slime-inside-comment-p))
@@ -64,12 +64,12 @@
 
 (defun slime-highlight-edits-compile-hook (start end)
   (when slime-highlight-edits-mode
-    (let ((start (save-excursion (goto-char start) 
-				 (skip-chars-backward " \t\n\r")
-				 (point)))
-	  (end (save-excursion (goto-char end) 
-			       (skip-chars-forward " \t\n\r")
-			       (point))))
+    (let ((start (save-excursion (goto-char start)
+                                 (skip-chars-backward " \t\n\r")
+                                 (point)))
+          (end (save-excursion (goto-char end)
+                               (skip-chars-forward " \t\n\r")
+                               (point))))
       (slime-remove-edits start end))))
 
 (defun slime-only-whitespace-p (beg end)

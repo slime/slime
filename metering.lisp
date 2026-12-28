@@ -362,14 +362,14 @@ Estimated total monitoring overhead: 0.88 seconds
 
 (defpackage "SWANK-MONITOR" (:use "COMMON-LISP")
   (:export "*MONITORED-FUNCTIONS*"
-	   "MONITOR" "MONITOR-ALL" "UNMONITOR" "MONITOR-FORM"
-	   "WITH-MONITORING"
-	   "RESET-MONITORING-INFO" "RESET-ALL-MONITORING"
-	   "MONITORED"
-	   "REPORT-MONITORING"
-	   "DISPLAY-MONITORING-RESULTS"
-	   "MONITORING-ENCAPSULATE" "MONITORING-UNENCAPSULATE"
-	   "REPORT"))
+           "MONITOR" "MONITOR-ALL" "UNMONITOR" "MONITOR-FORM"
+           "WITH-MONITORING"
+           "RESET-MONITORING-INFO" "RESET-ALL-MONITORING"
+           "MONITORED"
+           "REPORT-MONITORING"
+           "DISPLAY-MONITORING-RESULTS"
+           "MONITORING-ENCAPSULATE" "MONITORING-UNENCAPSULATE"
+           "REPORT"))
 (in-package "SWANK-MONITOR")
 
 ;;; Warn user if they're loading the source instead of compiling it first.
@@ -505,12 +505,12 @@ Estimated total monitoring overhead: 0.88 seconds
           (re1 (gensym)) (re2 (gensym)) (gc1 (gensym)) (gc2 (gensym)))
       `(multiple-value-bind (,re1 ,re2 ,beg-time1 ,beg-time2
                                   ,gc1 ,gc2 ,beg-cons1 ,beg-cons2)
-	   (sys::%%time)
+           (sys::%%time)
          (declare (ignore ,re1 ,re2 ,gc1 ,gc2))
          (multiple-value-prog1 ,form
            (multiple-value-bind (,re1 ,re2 ,end-time1 ,end-time2
                                       ,gc1 ,gc2 ,end-cons1 ,end-cons2)
-	       (sys::%%time)
+               (sys::%%time)
              (declare (ignore ,re1 ,re2 ,gc1 ,gc2))
              (let ((,delta-time (delta4-time ,end-time1 ,end-time2
                                              ,beg-time1 ,beg-time2))
@@ -787,34 +787,34 @@ adjusted for overhead."
     (dotimes (i min-args) (push (gensym) required-args))
     `(lambda (name)
        (let ((inclusive-time 0)
-	     (inclusive-cons 0)
-	     (exclusive-time 0)
-	     (exclusive-cons 0)
-	     (calls 0)
-	     (nested-calls 0)
-	     (old-definition (place-function name)))
-	 (declare (type time-type inclusive-time)
-		  (type time-type exclusive-time)
-		  (type consing-type inclusive-cons)
-		  (type consing-type exclusive-cons)
-		  (fixnum calls)
-		  (fixnum nested-calls))
-	 (pushnew name *monitored-functions*)
+             (inclusive-cons 0)
+             (exclusive-time 0)
+             (exclusive-cons 0)
+             (calls 0)
+             (nested-calls 0)
+             (old-definition (place-function name)))
+         (declare (type time-type inclusive-time)
+                  (type time-type exclusive-time)
+                  (type consing-type inclusive-cons)
+                  (type consing-type exclusive-cons)
+                  (fixnum calls)
+                  (fixnum nested-calls))
+         (pushnew name *monitored-functions*)
 
-	 (setf (place-function name)
-	       #'(lambda (,@required-args
-			  ,@(when optionals-p
+         (setf (place-function name)
+               #'(lambda (,@required-args
+                          ,@(when optionals-p
                               `(&rest optional-args)))
-		   (let ((prev-total-time *total-time*)
-			 (prev-total-cons *total-cons*)
-			 (prev-total-calls *total-calls*)
-			 ;; (old-time inclusive-time)
-			 ;; (old-cons inclusive-cons)
-			 ;; (old-nested-calls nested-calls)
-			 )
-		     (declare (type time-type prev-total-time)
-			      (type consing-type prev-total-cons)
-			      (fixnum prev-total-calls))
+                   (let ((prev-total-time *total-time*)
+                         (prev-total-cons *total-cons*)
+                         (prev-total-calls *total-calls*)
+                         ;; (old-time inclusive-time)
+                         ;; (old-cons inclusive-cons)
+                         ;; (old-nested-calls nested-calls)
+                         )
+                     (declare (type time-type prev-total-time)
+                              (type consing-type prev-total-cons)
+                              (fixnum prev-total-calls))
                      (with-time/cons (delta-time delta-cons)
                        ;; form
                        ,(if optionals-p
@@ -856,26 +856,26 @@ adjusted for overhead."
                        (setf *total-cons*
                              (the consing-type
                                (+ delta-cons prev-total-cons)))))))
-	 (setf (get-monitor-info name)
-	       (make-metering-functions
-		:name name
-		:old-definition old-definition
-		:new-definition (place-function name)
-		:read-metering #'(lambda ()
-				   (values inclusive-time
-					   inclusive-cons
-					   exclusive-time
-					   exclusive-cons
-					   calls
-					   nested-calls))
-		:reset-metering #'(lambda ()
-				    (setq inclusive-time 0
-					  inclusive-cons 0
-					  exclusive-time 0
-					  exclusive-cons 0
-					  calls 0
-					  nested-calls 0)
-				    t)))))))
+         (setf (get-monitor-info name)
+               (make-metering-functions
+                :name name
+                :old-definition old-definition
+                :new-definition (place-function name)
+                :read-metering #'(lambda ()
+                                   (values inclusive-time
+                                           inclusive-cons
+                                           exclusive-time
+                                           exclusive-cons
+                                           calls
+                                           nested-calls))
+                :reset-metering #'(lambda ()
+                                    (setq inclusive-time 0
+                                          inclusive-cons 0
+                                          exclusive-time 0
+                                          exclusive-cons 0
+                                          calls 0
+                                          nested-calls 0)
+                                    t)))))))
 );; End of EVAL-WHEN
 
 ;;; For efficiency reasons, we precompute the encapsulation functions
@@ -962,8 +962,8 @@ adjusted for overhead."
 (defun MONITOR-ALL (&optional (package *package*))
   "Monitor all functions in the specified package."
   (let ((package (if (packagep package)
-		     package
-		     (find-package package))))
+                     package
+                     (find-package package))))
     (do-symbols (symbol package)
       (when (eq (symbol-package symbol) package)
         (monitoring-encapsulate symbol)))))
@@ -1058,22 +1058,22 @@ of an empty function many times."
   cons-per-call)
 
 (defun REPORT (&key (names :all)
-		    (nested :exclusive)
-		    (threshold 0.01)
-		    (sort-key :percent-time)
-		    (ignore-no-calls nil))
+                    (nested :exclusive)
+                    (threshold 0.01)
+                    (sort-key :percent-time)
+                    (ignore-no-calls nil))
   "Same as REPORT-MONITORING but with a nicer keyword interface"
   (declare (type (member :function :percent-time :time :percent-cons
-			 :cons :calls :time-per-call :cons-per-call)
-		 sort-key)
-	   (type (member :inclusive :exclusive) nested))
+                         :cons :calls :time-per-call :cons-per-call)
+                 sort-key)
+           (type (member :inclusive :exclusive) nested))
   (report-monitoring names nested threshold sort-key ignore-no-calls))
 
 (defun REPORT-MONITORING (&optional names
-				    (nested :exclusive)
-				    (threshold 0.01)
-				    (key :percent-time)
-				    ignore-no-calls)
+                                    (nested :exclusive)
+                                    (threshold 0.01)
+                                    (key :percent-time)
+                                    ignore-no-calls)
   "Report the current monitoring state.
 The percentage of the total time spent executing unmonitored code
 in each function (:exclusive mode), or total time (:inclusive mode)
@@ -1129,77 +1129,77 @@ functions set NAMES to be either NIL or :ALL."
           (display-monitoring-results threshold key ignore-no-calls)))))
 
 (defun display-monitoring-results (&optional (threshold 0.01)
-				     (key :percent-time)
-				     (ignore-no-calls t))
-  (let ((max-length 8)			; Function header size
-	(max-cons-length 8)
-	(total-time 0.0)
-	(total-consed 0)
-	(total-calls 0)
-	(total-percent-time 0)
-	(total-percent-cons 0))
+                                     (key :percent-time)
+                                     (ignore-no-calls t))
+  (let ((max-length 8)                  ; Function header size
+        (max-cons-length 8)
+        (total-time 0.0)
+        (total-consed 0)
+        (total-calls 0)
+        (total-percent-time 0)
+        (total-percent-cons 0))
     (sort-results key)
     (dolist (result *monitor-results*)
       (when (or (zerop threshold)
-		(> (m-info-percent-time result) threshold))
-	(setq max-length
-	      (max max-length
-		   (length (m-info-name result))))
-	(setq max-cons-length
-	      (max max-cons-length
-		   (m-info-cons-per-call result)))))
+                (> (m-info-percent-time result) threshold))
+        (setq max-length
+              (max max-length
+                   (length (m-info-name result))))
+        (setq max-cons-length
+              (max max-cons-length
+                   (m-info-cons-per-call result)))))
     (incf max-length 2)
     (setf max-cons-length (+ 2 (ceiling (log max-cons-length 10))))
     (format *trace-output*
-	    "~%~%~
+            "~%~%~
                        ~VT                                     ~VA~
-	     ~%        ~VT   %      %                          ~VA  ~
+             ~%        ~VT   %      %                          ~VA  ~
 Total     Total~
-	     ~%Function~VT  Time   Cons    Calls  Sec/Call     ~VA  ~
+             ~%Function~VT  Time   Cons    Calls  Sec/Call     ~VA  ~
 Time      Cons~
              ~%~V,,,'-A"
-	    max-length
-	    max-cons-length "Cons"
-	    max-length
-	    max-cons-length "Per"
-	    max-length
-	    max-cons-length "Call"
-	    (+ max-length 62 (max 0 (- max-cons-length 5))) "-")
+            max-length
+            max-cons-length "Cons"
+            max-length
+            max-cons-length "Per"
+            max-length
+            max-cons-length "Call"
+            (+ max-length 62 (max 0 (- max-cons-length 5))) "-")
     (dolist (result *monitor-results*)
       (when (or (zerop threshold)
-		(> (m-info-percent-time result) threshold))
-	(format *trace-output*
-		"~%~A:~VT~6,2F  ~6,2F  ~7D  ~,6F  ~VD  ~8,3F  ~10D"
-		(m-info-name result)
-		max-length
-		(* 100 (m-info-percent-time result))
-		(* 100 (m-info-percent-cons result))
-		(m-info-calls result)
-		(m-info-time-per-call result)
-		max-cons-length
-		(m-info-cons-per-call result)
-		(m-info-time result)
-		(m-info-cons result))
-	(incf total-time (m-info-time result))
-	(incf total-consed (m-info-cons result))
-	(incf total-calls (m-info-calls result))
-	(incf total-percent-time (m-info-percent-time result))
-	(incf total-percent-cons (m-info-percent-cons result))))
+                (> (m-info-percent-time result) threshold))
+        (format *trace-output*
+                "~%~A:~VT~6,2F  ~6,2F  ~7D  ~,6F  ~VD  ~8,3F  ~10D"
+                (m-info-name result)
+                max-length
+                (* 100 (m-info-percent-time result))
+                (* 100 (m-info-percent-cons result))
+                (m-info-calls result)
+                (m-info-time-per-call result)
+                max-cons-length
+                (m-info-cons-per-call result)
+                (m-info-time result)
+                (m-info-cons result))
+        (incf total-time (m-info-time result))
+        (incf total-consed (m-info-cons result))
+        (incf total-calls (m-info-calls result))
+        (incf total-percent-time (m-info-percent-time result))
+        (incf total-percent-cons (m-info-percent-cons result))))
     (format *trace-output*
-	    "~%~V,,,'-A~
-	    ~%TOTAL:~VT~6,2F  ~6,2F  ~7D  ~9@T ~VA  ~8,3F  ~10D~
+            "~%~V,,,'-A~
+            ~%TOTAL:~VT~6,2F  ~6,2F  ~7D  ~9@T ~VA  ~8,3F  ~10D~
             ~%Estimated monitoring overhead: ~5,2F seconds~
             ~%Estimated total monitoring overhead: ~5,2F seconds"
-	    (+ max-length 62 (max 0 (- max-cons-length 5))) "-"
-	    max-length
-	    (* 100 total-percent-time)
-	    (* 100 total-percent-cons)
-	    total-calls
-	    max-cons-length " "
-	    total-time total-consed
-	    (/ (* *monitor-time-overhead* total-calls)
-	       time-units-per-second)
-	    *estimated-total-overhead*)
+            (+ max-length 62 (max 0 (- max-cons-length 5))) "-"
+            max-length
+            (* 100 total-percent-time)
+            (* 100 total-percent-cons)
+            total-calls
+            max-cons-length " "
+            total-time total-consed
+            (/ (* *monitor-time-overhead* total-calls)
+               time-units-per-second)
+            *estimated-total-overhead*)
     (when (and (not ignore-no-calls) *no-calls*)
       (setq *no-calls* (sort *no-calls* #'string<))
       (let ((num-no-calls (length *no-calls*)))

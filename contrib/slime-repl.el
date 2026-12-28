@@ -154,7 +154,7 @@ input start, return it.  Otherwise, return 'slime-repl-input-start-mark'."
                   (unless (eq major-mode 'slime-repl-mode)
                     (slime-repl-mode))
                   (setq slime-buffer-connection connection)
-		  (setq slime-buffer-package (slime-lisp-package connection))
+                  (setq slime-buffer-package (slime-lisp-package connection))
                   (slime-reset-repl-markers)
                   (unless noprompt
                     (slime-repl-insert-prompt))
@@ -228,11 +228,11 @@ This is set to nil after displaying the buffer.")
                                         slime-repl-output t
                                         rear-nonsticky (face))
           (let ((inhibit-read-only t))
-	    (insert-before-markers string)
-	    (when (and (= (point) slime-repl-prompt-start-mark)
-		       (not (bolp)))
-	      (insert-before-markers "\n")
-	      (set-marker slime-output-end (1- (point))))))))
+            (insert-before-markers string)
+            (when (and (= (point) slime-repl-prompt-start-mark)
+                       (not (bolp)))
+              (insert-before-markers "\n")
+              (set-marker slime-output-end (1- (point))))))))
     (when slime-repl-popup-on-output
       (setq slime-repl-popup-on-output nil)
       (display-buffer (current-buffer)))
@@ -244,8 +244,8 @@ This is set to nil after displaying the buffer.")
     (save-excursion
       (goto-char slime-repl-input-start-mark)
       (slime-save-marker slime-output-start
-	(goto-char slime-repl-input-start-mark)
-	(when (and bol (not (bolp))) (insert-before-markers-and-inherit "\n"))
+        (goto-char slime-repl-input-start-mark)
+        (when (and bol (not (bolp))) (insert-before-markers-and-inherit "\n"))
         (slime-save-marker slime-output-end
           (slime-propertize-region `(face slime-repl-result-face
                                           rear-nonsticky (face))
@@ -495,10 +495,10 @@ joined together."))
   (slime-rex ()
       ((if slime-repl-auto-right-margin
            `(swank-repl:listener-eval
-	     ,string
-	     :window-width
-	     ,(with-current-buffer (slime-output-buffer)
-		(window-width)))
+             ,string
+             :window-width
+             ,(with-current-buffer (slime-output-buffer)
+                (window-width)))
          `(swank-repl:listener-eval ,string))
        (slime-lisp-package))
     ((:ok result)
@@ -662,10 +662,10 @@ buffer."
 (defun slime-search-property-change (prop &optional backward)
   (cond (backward
          (goto-char (or (previous-single-char-property-change (point) prop)
-			(point-min))))
+                        (point-min))))
         (t
          (goto-char (or (next-single-char-property-change (point) prop)
-			(point-max))))))
+                        (point-max))))))
 
 (defun slime-end-of-proprange-p (property)
   (and (get-char-property (max (point-min) (1- (point))) property)
@@ -1021,7 +1021,7 @@ With a prefix-arg, do replacement from the mark."
 
 With a prefix-arg, do the insertion at the mark."
   (interactive (list (slime-read-from-minibuffer
-		      "Previous element matching (regexp): ")))
+                      "Previous element matching (regexp): ")))
   (slime-repl-terminate-history-search)
   (let ((slime-repl-history-use-mark (or slime-repl-history-use-mark
                                          current-prefix-arg)))
@@ -1032,7 +1032,7 @@ With a prefix-arg, do the insertion at the mark."
 
 With a prefix-arg, do the insertion at the mark."
   (interactive (list (slime-read-from-minibuffer
-		      "Next element matching (regexp): ")))
+                      "Next element matching (regexp): ")))
   (slime-repl-terminate-history-search)
   (let ((slime-repl-history-use-mark (or slime-repl-history-use-mark
                                          current-prefix-arg)))
@@ -1414,7 +1414,7 @@ expansion will be added to the REPL's history.)"
 
 (defslime-repl-shortcut slime-repl-quit ("quit")
   (:handler (lambda ()
-	      (interactive)
+              (interactive)
               ;; `slime-quit-lisp' determines the connection to quit
               ;; on behalf of the REPL's `slime-buffer-connection'.
               (let ((repl-buffer (slime-output-buffer)))
@@ -1649,13 +1649,13 @@ expansion will be added to the REPL's history.)"
                  :test (lambda (s1 s2)
                          (if (fboundp 'coding-system-equal)
                              (coding-system-equal (intern s1) (intern s2)))))
-	(car candidates)
-	(error "Can't find suitable coding-system"))))
+        (car candidates)
+        (error "Can't find suitable coding-system"))))
 
 (defun slime-repl-connected-hook-function ()
   (cl-destructuring-bind (package prompt)
       (let ((slime-current-thread t))
-	(slime-eval `(swank-repl:create-repl nil)))
+        (slime-eval `(swank-repl:create-repl nil)))
     (setf (slime-lisp-package) package)
     (setf (slime-lisp-package-prompt-string) prompt))
   (slime-hide-inferior-lisp-buffer)
@@ -1680,8 +1680,8 @@ expansion will be added to the REPL's history.)"
      (setf (slime-lisp-package-prompt-string) prompt-string)
      (let ((buffer (slime-connection-output-buffer)))
        (when (buffer-live-p buffer)
-	 (with-current-buffer buffer
-	   (setq slime-buffer-package package))))
+         (with-current-buffer buffer
+           (setq slime-buffer-package package))))
      t)
     ((:new-repl-output)
      (slime-repl-new-output))

@@ -20,7 +20,7 @@
   ;; idea lifted from ielm
   (unless (get-buffer-process (current-buffer))
     (let* ((process-connection-type nil)
-	   (proc (start-process "mrepl (dummy)" (current-buffer) "hexl")))
+           (proc (start-process "mrepl (dummy)" (current-buffer) "hexl")))
       (set-process-query-on-exit-flag proc nil)))
   (set (make-local-variable 'comint-use-prompt-regexp) nil)
   (set (make-local-variable 'comint-inhibit-carriage-motion) t)
@@ -53,10 +53,10 @@
 (defun slime-mrepl-prompt (package prompt)
   (setf slime-buffer-package package)
   (slime-mrepl-insert (format "%s%s> "
-			      (cl-case (current-column)
-				(0 "")
-				(t "\n"))
-			      prompt))
+                              (cl-case (current-column)
+                                (0 "")
+                                (t "\n"))
+                              prompt))
   (slime-mrepl-recenter))
 
 (defun slime-mrepl-recenter ()
@@ -85,7 +85,7 @@
   (with-current-buffer (slime-channel-get self 'buffer)
     (cl-ecase mode
       (:read (setq slime-mrepl-expect-sexp nil)
-	     (message "[Listener is waiting for input]"))
+             (message "[Listener is waiting for input]"))
       (:eval (setq slime-mrepl-expect-sexp t)))))
 
 (defun slime-mrepl-return (&optional end-of-input)
@@ -93,16 +93,16 @@
   (slime-check-connected)
   (goto-char (point-max))
   (cond ((and slime-mrepl-expect-sexp
-	      (or (slime-input-complete-p (slime-mrepl-mark) (point))
-		  end-of-input))
-	 (comint-send-input))
-	((not slime-mrepl-expect-sexp)
-	 (unless end-of-input
-	   (insert "\n"))
-	 (comint-send-input t))
+              (or (slime-input-complete-p (slime-mrepl-mark) (point))
+                  end-of-input))
+         (comint-send-input))
+        ((not slime-mrepl-expect-sexp)
+         (unless end-of-input
+           (insert "\n"))
+         (comint-send-input t))
         (t
-	 (insert "\n")
-	 (inferior-slime-indent-line)
+         (insert "\n")
+         (inferior-slime-indent-line)
          (message "[input not complete]")))
   (slime-mrepl-recenter))
 
@@ -122,7 +122,7 @@
   (let ((channel (slime-make-channel slime-listener-channel-methods)))
     (slime-eval-async
         `(swank-mrepl:create-mrepl ,(slime-channel.id channel))
-      (slime-rcurry 
+      (slime-rcurry
        (lambda (result channel)
          (cl-destructuring-bind (remote thread-id package prompt) result
            (pop-to-buffer (generate-new-buffer (slime-buffer-name :mrepl)))
@@ -136,11 +136,11 @@
 
 (defun slime-mrepl ()
   (let ((conn (slime-connection)))
-    (cl-find-if (lambda (x) 
-	       (with-current-buffer x 
-		 (and (eq major-mode 'slime-mrepl-mode)
-		      (eq (slime-current-connection) conn))))
-	     (buffer-list))))
+    (cl-find-if (lambda (x)
+               (with-current-buffer x
+                 (and (eq major-mode 'slime-mrepl-mode)
+                      (eq (slime-current-connection) conn))))
+             (buffer-list))))
 
 (def-slime-selector-method ?m
   "First mrepl-buffer"

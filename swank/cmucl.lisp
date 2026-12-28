@@ -133,7 +133,7 @@
 (defimplementation exec-image (image-file args)
   (multiple-value-bind (ok error)
       (unix:unix-execve (car (command-line-args))
-			(list* (car (command-line-args))
+                        (list* (car (command-line-args))
                                "-core" image-file
                                "-noinit"
                                args))
@@ -867,7 +867,7 @@ NAME can any valid function name (e.g, (setf car))."
               (let ((value (if (di::indirect-value-cell-p x)
                                (c:value-cell-ref x)
                                x)))
-		(when (kernel::layout-p value)
+                (when (kernel::layout-p value)
                   (return-from find-layout value))))
             function)))
     (kernel:layout-info (find-layout function))))
@@ -1189,7 +1189,7 @@ NAME can any valid function name (e.g, (setf car))."
                    (if (or (boundp symbol) recorded-p)
                        (doc 'variable))))
       (when (fboundp symbol)
-	(maybe-push
+        (maybe-push
          (cond ((macro-function symbol)     :macro)
                ((special-operator-p symbol) :special-operator)
                ((genericp (fdefinition symbol)) :generic-function)
@@ -1972,7 +1972,7 @@ The `symbol-value' of each element is a type tag.")
          `("Value: " (:value ,(c:value-cell-ref o))))
         ((alien::alien-value-p o)
          (inspect-alien-value o))
-	(t
+        (t
          (cmucl-inspect o))))
 
 (defun cmucl-inspect (o)
@@ -2245,10 +2245,10 @@ The `symbol-value' of each element is a type tag.")
   "Print the number NBYTES to STREAM in KB, MB, or GB units."
   (let ((names '((0 bytes) (10 kb) (20 mb) (30 gb) (40 tb) (50 eb))))
     (multiple-value-bind (power name)
-	(loop for ((p1 n1) (p2 n2)) on names
+        (loop for ((p1 n1) (p2 n2)) on names
               while n2 do
               (when (<= (expt 2 p1) nbytes (1- (expt 2 p2)))
-		(return (values p1 n1))))
+                (return (values p1 n1))))
       (cond (name
              (format stream "~,1F ~A" (/ nbytes (expt 2 power)) name))
             (t

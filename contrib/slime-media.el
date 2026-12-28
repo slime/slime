@@ -14,10 +14,10 @@
 
 (defun slime-media-decode-image (image)
   (mapcar (lambda (image)
-	    (if (plist-get image :data)
-		(plist-put image :data (base64-decode-string (plist-get image :data)))
-	      image))
-	  image))
+            (if (plist-get image :data)
+                (plist-put image :data (base64-decode-string (plist-get image :data)))
+              image))
+          image))
 
 (defun slime-media-inspector-ispec (ispec)
   "Display :image ISPEC in inspector."

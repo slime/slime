@@ -44,7 +44,7 @@
              (indent-region (point-min) (point-max))
              (delete-trailing-whitespace)
              (should (equal expected (buffer-string))))))))
-  
+
   (defun slime-indentation-test-forms-for-file (file)
     (with-current-buffer
         (find-file-noselect (concat slime-path

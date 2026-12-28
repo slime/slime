@@ -14,30 +14,30 @@
 ;;;;; Input
 
 (define-condition swank-reader-error (reader-error)
-  ((packet :type string :initarg :packet 
+  ((packet :type string :initarg :packet
            :reader swank-reader-error.packet)
-   (cause :type reader-error :initarg :cause 
+   (cause :type reader-error :initarg :cause
           :reader swank-reader-error.cause)))
 
 (defun read-message (stream package)
   (let ((packet (read-packet stream)))
     (handler-case (values (read-form packet package))
       (reader-error (c)
-        (error 'swank-reader-error 
+        (error 'swank-reader-error
                :packet packet :cause c)))))
 
 (defun read-packet (stream)
   (let* ((length (parse-header stream))
          (octets (read-chunk stream length)))
     (handler-case (swank/backend:utf8-to-string octets)
-      (error (c) 
-        (error 'swank-reader-error 
+      (error (c)
+        (error 'swank-reader-error
                :packet (asciify octets)
                :cause c)))))
 
 (defun asciify (packet)
   (with-output-to-string (*standard-output*)
-    (loop for code across (etypecase packet 
+    (loop for code across (etypecase packet
                             (string (map 'vector #'char-code packet))
                             (vector packet))
           do (cond ((<= code #x7f) (write-char (code-char code)))
@@ -154,7 +154,7 @@
     (write-message '(:emacs-rex NIL) *package* out)))
 
 *transport*
-                 
+
 (with-input-from-string (in *transport*)
   (loop while (peek-char T in NIL)
         collect (read-message in *package*)))

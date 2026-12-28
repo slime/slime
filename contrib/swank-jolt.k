@@ -24,13 +24,13 @@
 
 ;;; Installation
 ;;
-;; 1. Download and build cola.  See <http://piumarta.com/software/cola/>.  
+;; 1. Download and build cola.  See <http://piumarta.com/software/cola/>.
 ;;    I used the svn version:
 ;;       svn co http://piumarta.com/svn2/idst/trunk idst
 ;; 2. Add something like this to your .emacs:
-;;    
+;;
 ;;  (add-to-list 'slime-lisp-implementations
-;;               '(jolt (".../idst/function/jolt-burg/main" 
+;;               '(jolt (".../idst/function/jolt-burg/main"
 ;;                       "boot.k" ".../swank-jolt.k" "-") ; note the "-"
 ;;                      :init jolt-slime-init
 ;;                      :init-function slime-redirect-inferior-output)
@@ -49,7 +49,7 @@
 ;; write terse code, in particular 1-line definitions.
 
 ;; `df' is like `defun' in a traditional lisp
-(syntax df 
+(syntax df
   (lambda (form compiler)
     (printf "df %s ...\n" [[[form second] asString] _stringValue])
     `(define ,[form second] (lambda ,@[form copyFrom: '2]))))
@@ -96,8 +96,8 @@
 (df assertion-failed (exp)
   (error (! '"Assertion failed: " , (print-to-string exp))))
 
-(syntax assert 
-  (lambda (form) 
+(syntax assert
+  (lambda (form)
     `(if (not ,(! form second))
          (assertion-failed ',(! form second)))))
 
@@ -149,7 +149,7 @@
 ;; Is ADDR a pointer to a heap allocated object?  The Boehm GC nows
 ;; such things.  This is useful for debugging, because we can quite
 ;; safely (i.e. without provoking SIGSEGV) access such addresses.
-(df valid-pointer? (addr) 
+(df valid-pointer? (addr)
   (let ((ptr (& addr (~ 1))))
     (and (_GC_base ptr)
          (_GC_base (long@ ptr -1)))))
@@ -160,7 +160,7 @@
         ((== obj nil) (puts '"nil" stream))
         ((== obj false) (puts '"#f" stream))
         ((== obj true) (puts '"#t" stream))
-        ((not (valid-pointer? obj)) 
+        ((not (valid-pointer? obj))
          (begin (puts '"#<w " stream)
                 (prin1 (_>int obj) stream)
                 (puts '">" stream)))
@@ -188,7 +188,7 @@
                     (if (!= i max)
                         (puts '" " stream))))
                 (puts '"]" stream)))
-        (true 
+        (true
          (begin (puts '"#<" stream)
                 (puts (! obj debugName) stream)
                 (puts '">" stream))))
@@ -273,15 +273,15 @@
         ((== (ref pattern (_>fix i)) '.)
          (begin
           (if (!= (- (len_ pattern) 2) i)
-              (begin 
+              (begin
                (print pattern)
                (! compiler error: (! '"dot in strange position: "
                                      , (>str (_>fix i))))))
-          (mif% compiler 
+          (mif% compiler
                 (ref pattern (_>fix (+ i 1)))
                 `(! ,value copyFrom: ',(_>fix i))
                 then fail)))
-        (true 
+        (true
          (mif% compiler
                (ref pattern (_>fix i))
                `(ref ,value ',(_>fix i))
@@ -292,7 +292,7 @@
   ;;(print `(mif% ,pattern ,value ,then))
   (cond ((== pattern '_) then)
         ((== pattern '.) (! compiler errorSyntax: pattern))
-        ((sym? pattern) 
+        ((sym? pattern)
          `(let ((,pattern ,value)) ,then))
         ((seq? pattern)
          (cond ((== (len_ pattern) 0)
@@ -302,14 +302,14 @@
                  (if (not (== (len_ pattern) 2))
                      (! compiler errorSyntax: pattern))
                  `(if (equal ,value ,pattern) ,then (goto ,fail))))
-               (true 
+               (true
                 (let ((tmp (gensym)) (tmp2 (gensym))
                       (pos (find-dot pattern)))
                   `(let ((,tmp2 ,value)
                          (,tmp ,tmp2))
                      (if (and (seq? ,tmp)
                               ,(if (find-dot pattern)
-                                   `(>= (len ,tmp) 
+                                   `(>= (len ,tmp)
                                         ',(_>fix (- (len_ pattern) 2)))
                                    `(== (len ,tmp) ',(len pattern))))
                          ,(mif%array compiler pattern 0 tmp then fail)
@@ -335,7 +335,7 @@
           (fail (! compiler newLabel))
           (success (! compiler newLabel)))
       `(let ((,destination 0))
-         ,(mif% compiler pattern value 
+         ,(mif% compiler pattern value
                 `(begin (set ,destination ,then)
                         (goto ,success))
                 fail)
@@ -345,7 +345,7 @@
          ,destination))))
 
 ;; (define *catch-stack* nil)
-;; 
+;;
 (df bar (o) (mif ('a o) 'yes 'no))
 (assert (== (bar 'a) 'yes))
 (assert (== (bar 'b) 'no))
@@ -380,7 +380,7 @@
 (syntax defmacro
   (lambda (node compiler)
     (mif (('defmacro name (. args) . body) node)
-         (begin 
+         (begin
           (printf "defmacro %s ...\n" (str>_ (>str name)))
           `(syntax ,name
              (lambda (node compiler)
@@ -393,11 +393,11 @@
 (defmacro mcase (value . clauses)
   (let ((tmp (gensym)))
     `(let ((,tmp ,value))
-       ,(mif (() clauses) 
-             `(begin (print ,tmp) 
+       ,(mif (() clauses)
+             `(begin (print ,tmp)
                      (error "mcase failed"))
              (mif (((pattern . body) . more) clauses)
-                  `(mif (,pattern ,tmp) 
+                  `(mif (,pattern ,tmp)
                         (begin ,@(mif (() body) '(0) body))
                         (mcase ,tmp ,@more))
                   (! compiler errorSyntax: clauses))))))
@@ -417,32 +417,32 @@
 (defmacro dotimes_ ((var n) . body)
   (let ((tmp (gensym)))
     `(let ((,tmp ,n)
-	   (,var 0))
+           (,var 0))
        (while (< ,var ,tmp)
-	 ,@body
-	 (set ,var (+ ,var 1))))))
+         ,@body
+         (set ,var (+ ,var 1))))))
 
 (defmacro dotimes ((var n) . body)
   (let ((tmp (gensym)))
     `(let ((,tmp ,n)
-	   (,var '0))
+           (,var '0))
        (while (< ,var ,tmp)
-	 ,@body
-	 (set ,var (fx1+ ,var))))))
+         ,@body
+         (set ,var (fx1+ ,var))))))
 
 ;; DOVEC is like the traditional DOLIST but works on "vectors"
 ;; i.e. sequences which can be indexed efficently.
 (defmacro dovec ((var seq) . body)
   (let ((i (gensym))
-	(max (gensym))
-	(tmp (gensym)))
+        (max (gensym))
+        (tmp (gensym)))
     `(let ((,i 0)
-	   (,tmp ,seq)
-	   (,max (len_ ,tmp)))
+           (,tmp ,seq)
+           (,max (len_ ,tmp)))
        (while (< ,i ,max)
-	 (let ((,var (! ,tmp at: (_>fix ,i))))
-	   ,@body
-	   (set ,i (+ ,i 1)))))))
+         (let ((,var (! ,tmp at: (_>fix ,i))))
+           ,@body
+           (set ,i (+ ,i 1)))))))
 
 ;; "Packing" is what Lispers usually call "collecting".
 ;; The Lisp idiom  (let ((result '())) .. (push x result) .. (nreverse result))
@@ -468,8 +468,8 @@
 
 ;; MAPCAR (more or less)
 (df map (fun col)
-  (packing (r) 
-    (dovec (e col) 
+  (packing (r)
+    (dovec (e col)
       (pack (fun e) r))))
 
 ;; VEC allocates and initializes a new array.
@@ -510,8 +510,8 @@
      0x54                               ; push   %esp
      0x8b 0x45 0x08                     ; mov    0x8(%ebp),%eax
      0xff 0xd0                          ; call   *%eax
-     0xc9                               ; leave  
-     0xc3                               ; ret    
+     0xc9                               ; leave
+     0xc3                               ; ret
      )))
 
 (define throw%
@@ -519,8 +519,8 @@
    `(,@'()
      0x8b 0x44 0x24 0x04                ; mov    0x4(%esp),%eax
      0x8b 0x6c 0x24 0x08                ; mov    0x8(%esp),%ebp
-     0xc9                               ; leave  	
-     0xc3                               ; ret    
+     0xc9                               ; leave
+     0xc3                               ; ret
      )))
 
 (df bar (i  k)
@@ -545,15 +545,15 @@
       eval)))
 
 ;; Return a closure which calls FUN with ARGS and the arguments
-;; that the closure was called with.  
+;; that the closure was called with.
 ;; Example: ((curry printf "%d\n") 10)
 (defmacro curry (fun . args)
   `(make-closure
     (lambda (state a b c d)
       ((ref state '0)
        ,@(packing (sv)
-	   (dotimes (i (len args))
-	     (pack `(ref state ',(fx1+ i)) sv)))
+           (dotimes (i (len args))
+             (pack `(ref state ',(fx1+ i)) sv)))
        a b c d))
     (vec ,fun ,@args)))
 
@@ -565,7 +565,7 @@
     (vec cvars lvars)))
 
 ;; Create a closure, to-be-closed-over variables must enumerated
-;; explicitly.  
+;; explicitly.
 ;; Example: ((let ((x 1)) (closure (x | y) (+ x y))) 3) => 4.
 ;; The variables before the "|" are captured by the closure.
 (defmacro closure ((. vars) . body)
@@ -577,7 +577,7 @@
 ;; The analog for Smalltalkish "blocks".
 (defmacro block ((. vars) . body)
   (mif ((cvars lvars) (parse-closure-arglist vars))
-       `(! StaticBlockClosure 
+       `(! StaticBlockClosure
            function_: (curry (lambda (,@cvars _closure _self ,@lvars) ,@body)
                              ,@cvars)
            arity_: ,(len lvars))
@@ -610,7 +610,7 @@
 (df disas (addr count)
   (let ((fd+name (make-temp-file)))
     (write-bytes addr count (first fd+name))
-    (let ((cmd (str>_ (cat '"ndisasm -u -o " 
+    (let ((cmd (str>_ (cat '"ndisasm -u -o "
                            (>str (_>fix addr))
                            '" " (second fd+name)))))
       (printf "Running: %s\n" cmd)
@@ -640,7 +640,7 @@
 (define *debugger-hook* 0)
 
 ;; Jolt's error handling strategy is charmingly simple: call exit.
-;; We invoke the SLIME debugger from an exit handler. 
+;; We invoke the SLIME debugger from an exit handler.
 ;; (The handler is registered with atexit, that's a libc function.)
 
 (df exit-handler (reason arg)
@@ -708,7 +708,7 @@
     (set-short@ (+ addr sockaddr_in/sin_family) AF_INET)
     (set-short@ (+ addr sockaddr_in/sin_port) (htons port))
     (set-int@ (+ addr sockaddr_in/sin_addr) INADDR_ANY)
-    (check-os-code 
+    (check-os-code
      (bind sock addr sockaddr_in/size))))
 
 (define listen (dlsym "listen"))
@@ -749,8 +749,8 @@
         (count_ (int>_ count))
         (start 0))
     (while (> (- count_ start) 0)
-      (let ((rcount (check-os-code (_read fd 
-                                          (+ buffer_ start) 
+      (let ((rcount (check-os-code (_read fd
+                                          (+ buffer_ start)
                                           (- count_ start)))))
         (set start (+ start rcount))))
     buffer))
@@ -776,7 +776,7 @@
   (mcase form
     ((fun . args)
      `(,fun ,@(packing (s)
-                (dovec (e args) 
+                (dovec (e args)
                   (pack `(quote ,e) s)))))))
 
 (define sldb 0) ;defer
@@ -787,7 +787,7 @@
             (closure (form fd | k)
               (set *debugger-hook* (curry sldb fd k))
               `(ok ,(int>_ (! (add-quotes form) eval)))))
-      (('ok value) 
+      (('ok value)
        (set *debugger-hook* old-hook)
        (send-to-emacs `(:return (:ok ,value) ,id) fd)
        'ok)
@@ -807,13 +807,13 @@
            ('ok)
            ;;('abort nil)
            ('top-level)
-           (other 
+           (other
             ;;(return other) ; compiler breaks with return
             (set done 1))))))))
 
 (df next-frame (fp)
   (let ((next (get-caller-fp fp)))
-    (if (and (!= next fp) 
+    (if (and (!= next fp)
              (<= next %top-level-fp))
         next
         nil)))
@@ -848,7 +848,7 @@
 (df guess-function-name (ip)
   (let ((fname (get-function-name ip)))
     (if fname
-        (_>str fname) 
+        (_>str fname)
         (get-dl-sym-name ip))))
 
 (df backtrace>el (top_ from_ to_)
@@ -864,13 +864,13 @@
                 bt))
         (set i (+ i 1))
         (set fp (next-frame fp))))))
- 
+
 (df debugger-info (fp msg)
   (vec `(,(prin1-to-string msg) " [type ...]" ())
        '(("quit" "Return to top level"))
        (backtrace>el fp 0 20)
        '()))
-       
+
 (define *top-frame* 0)
 (define *sldb-quit* 0)
 
@@ -902,7 +902,7 @@
 
 (df swank:backtrace (start end)
   (backtrace>el *top-frame* (int>_ start) (int>_ end)))
- 
+
 (df sldb-quit ()
   (assert *sldb-quit*)
   (throw% 'top-level *sldb-quit*))
@@ -924,7 +924,7 @@
 
 (df create-server (port) (setup-server port announce-port))
 
-(df write-port-file (filename sock) 
+(df write-port-file (filename sock)
   (let ((f (! File create: filename)))
     (! f write: (print-to-string (_>int (local-port sock))))
     (! f close)))
@@ -938,8 +938,8 @@
     :pid ,(_>int (getpid))
     :style nil
     :lisp-implementation (,@'()
-                          :type "Coke" 
-                          :name "jolt" 
+                          :type "Coke"
+                          :name "jolt"
                           :version ,(! CodeGenerator versionString))
     :machine (:instance "" :type ,(! OS architecture) :version "")
     :features ()
@@ -947,12 +947,12 @@
 
 (df swank:listener-eval (string)
   (let ((result (! (! CokeScanner read: string) eval)))
-    `(:values ,(prin1-to-string (if (or (fix? result) 
-					(and (valid-pointer? result)
-					     (int? result)))
-				    (int>_ result)
-				    result))
-	      ,(prin1-to-string result))))
+    `(:values ,(prin1-to-string (if (or (fix? result)
+                                        (and (valid-pointer? result)
+                                             (int? result)))
+                                    (int>_ result)
+                                    result))
+              ,(prin1-to-string result))))
 
 (df swank:interactive-eval (string)
   (let ((result (! (! CokeScanner read: string) eval)))

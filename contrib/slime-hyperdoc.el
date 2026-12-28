@@ -15,7 +15,7 @@
   (:on-load
    (setq slime-documentation-lookup-function 'slime-hyperdoc-lookup))
   (:on-unload
-   (setq slime-documentation-lookup-function 
+   (setq slime-documentation-lookup-function
          slime-old-documentation-lookup-function)))
 
 ;;; TODO: `url-http-file-exists-p' is slow, make it optional behaviour.
@@ -37,7 +37,7 @@
                      (setq foundp t))
                    finally
                    (unless foundp
-                     (error "Could not find documentation for `%s'." 
+                     (error "Could not find documentation for `%s'."
                             symbol-name)))))))
 
 (defun slime-hyperdoc-lookup (symbol-name)
