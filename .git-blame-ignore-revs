@@ -1,0 +1,7 @@
+# Commits for git blame to skip. GitHub uses this file automatically;
+# for command-line git, run once per clone:
+#
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Convert tabs to spaces and strip trailing whitespace
+b5249dede4e1a25a323fe2bcf02e3c1fe1810390
