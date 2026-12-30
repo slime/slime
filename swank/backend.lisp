@@ -471,7 +471,8 @@ be translated to wildcards."
 
 (definterface default-directory ()
   "Return the default directory."
-  (directory-namestring (truename *default-pathname-defaults*)))
+  (namestring (make-pathname :name nil :type nil :version nil
+                             :defaults (truename *default-pathname-defaults*))))
 
 (definterface set-default-directory (directory)
   "Set the default directory.
