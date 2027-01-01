@@ -690,9 +690,16 @@ QUALITIES is an alist with (quality . value)"
   (with-input-from-string (s string)
     (let ((form (read s)))
       (when (typep form '(cons (eql defun) (cons symbol)))
-        (let ((type (sb-int:info :function :type (second form))))
-          (when (sb-kernel:fun-type-p type)
-            (sb-kernel:type-specifier (sb-kernel:fun-type-returns type))))))))
+        (let ((name (second form)))
+          (or
+           (let (type)
+             (let ((fun (and (fboundp name)
+                             (fdefinition name))))
+               (setf type (sb-kernel:ctype-of fun)))
+             (unless (sb-kernel:fun-type-p type)
+               (setf type (sb-int:info :function :type name)))
+             (when (sb-kernel:fun-type-p type)
+               (sb-kernel:type-specifier (sb-kernel:fun-type-returns type))))))))))
 
 (defimplementation swank-compile-string (string &key buffer position filename
                                                 line column policy)
