@@ -3821,15 +3821,26 @@ instead, we only do a full scan if the set of packages has changed."
 
 (defun perform-indentation-update (connection force package)
   "Update the indentation cache in CONNECTION and update Emacs.
-If FORCE is true then start again without considering the old cache."
-  (let ((cache (connection.indentation-cache connection)))
-    (when force (clrhash cache))
-    (let ((delta (update-indentation/delta-for-emacs cache force package)))
-      (setf (connection.indentation-cache-packages connection)
-            (list-all-packages))
-      (unless (null delta)
-        (setf (connection.indentation-cache connection) cache)
-        (send-to-emacs (list :indentation-update delta))))))
+If FORCE is true, resend all rules and withdraw any that no longer apply."
+  (let* ((old (connection.indentation-cache connection))
+         (cache (if force (make-hash-table :test 'eq) old))
+         (delta (update-indentation/delta-for-emacs cache force package)))
+    (when force
+      ;; Send removals before new rules: clients that ignore packages
+      ;; may have a live rule for the same name in another package.
+      (maphash (lambda (symbol indent)
+                 (when (and indent (not (gethash symbol cache)))
+                   (push (indentation-update-for-emacs symbol nil) delta)))
+               old))
+    (setf (connection.indentation-cache connection) cache
+          (connection.indentation-cache-packages connection)
+          (list-all-packages))
+    (when delta
+      (send-to-emacs (list :indentation-update delta)))))
+
+(defun indentation-update-for-emacs (symbol indent)
+  (list (string-downcase symbol) indent
+        (mapcar #'package-name (symbol-packages symbol))))
 
 (defun update-indentation/delta-for-emacs (cache force package)
   "Update the cache and return the changes in a (SYMBOL INDENT PACKAGES) list.
@@ -3838,13 +3849,9 @@ belonging to PACKAGE."
   (let ((alist '()))
     (flet ((consider (symbol)
              (let ((indent (symbol-indentation symbol)))
-               (when (or indent (gethash symbol cache))
-                 (unless (equal (gethash symbol cache) indent)
-                   (setf (gethash symbol cache) indent)
-                   (let ((pkgs (mapcar #'package-name
-                                       (symbol-packages symbol)))
-                         (name (string-downcase symbol)))
-                     (push (list name indent pkgs) alist)))))))
+               (unless (equal (gethash symbol cache) indent)
+                 (setf (gethash symbol cache) indent)
+                 (push (indentation-update-for-emacs symbol indent) alist)))))
       (cond (force
              (do-all-symbols (symbol)
                (consider symbol)))
